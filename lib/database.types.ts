@@ -1,0 +1,698 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      buyers: {
+        Row: {
+          area: string
+          contact_name: string
+          created_at: string
+          id: string
+          is_sample: boolean
+          phone: string
+          plant_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          contact_name: string
+          created_at?: string
+          id?: string
+          is_sample?: boolean
+          phone: string
+          plant_name: string
+        }
+        Update: {
+          area?: string
+          contact_name?: string
+          created_at?: string
+          id?: string
+          is_sample?: boolean
+          phone?: string
+          plant_name?: string
+        }
+        Relationships: []
+      }
+      catalog_parts: {
+        Row: {
+          category: string
+          description: string
+          id: string
+          is_sample: boolean
+          manufacturer: string
+          part_number: string
+          part_number_norm: string
+          specs: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          description: string
+          id?: string
+          is_sample?: boolean
+          manufacturer: string
+          part_number: string
+          part_number_norm: string
+          specs?: NonNullable<Json>
+        }
+        Update: {
+          category?: string
+          description?: string
+          id?: string
+          is_sample?: boolean
+          manufacturer?: string
+          part_number?: string
+          part_number_norm?: string
+          specs?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      events: {
+        Row: {
+          actor: Database["public"]["Enums"]["event_actor"]
+          at: string
+          id: number
+          offer_id: string | null
+          payload: NonNullable<Json>
+          request_id: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: Database["public"]["Enums"]["event_actor"]
+          at?: string
+          id?: never
+          offer_id?: string | null
+          payload?: NonNullable<Json>
+          request_id: string
+          type: string
+        }
+        Update: {
+          actor?: Database["public"]["Enums"]["event_actor"]
+          at?: string
+          id?: never
+          offer_id?: string | null
+          payload?: NonNullable<Json>
+          request_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gkiyguk: {
+        Row: {
+          created_at: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+        }
+        Update: {
+          created_at?: string
+          id?: number
+        }
+        Relationships: []
+      }
+      offers: {
+        Row: {
+          amended_count: number
+          condition: Database["public"]["Enums"]["offer_condition"] | null
+          delivery_mode: Database["public"]["Enums"]["delivery_mode"] | null
+          distance_bucket: string
+          expires_at: string
+          id: string
+          last_response_key: string | null
+          notes: string | null
+          part_number_confirmed: string | null
+          photo_path: string | null
+          quantity_available: number | null
+          ready_by: string | null
+          request_id: string
+          requested_at: string
+          responded_at: string | null
+          source: string
+          status: Database["public"]["Enums"]["offer_status"]
+          supplier_id: string
+          token_hash: string
+          token_revoked_at: string | null
+          unit_price_inr: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amended_count?: number
+          condition?: Database["public"]["Enums"]["offer_condition"] | null
+          delivery_mode?: Database["public"]["Enums"]["delivery_mode"] | null
+          distance_bucket?: string
+          expires_at?: string
+          id?: string
+          last_response_key?: string | null
+          notes?: string | null
+          part_number_confirmed?: string | null
+          photo_path?: string | null
+          quantity_available?: number | null
+          ready_by?: string | null
+          request_id: string
+          requested_at?: string
+          responded_at?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          supplier_id: string
+          token_hash: string
+          token_revoked_at?: string | null
+          unit_price_inr?: number | null
+        }
+        Update: {
+          amended_count?: number
+          condition?: Database["public"]["Enums"]["offer_condition"] | null
+          delivery_mode?: Database["public"]["Enums"]["delivery_mode"] | null
+          distance_bucket?: string
+          expires_at?: string
+          id?: string
+          last_response_key?: string | null
+          notes?: string | null
+          part_number_confirmed?: string | null
+          photo_path?: string | null
+          quantity_available?: number | null
+          ready_by?: string | null
+          request_id?: string
+          requested_at?: string
+          responded_at?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          supplier_id?: string
+          token_hash?: string
+          token_revoked_at?: string | null
+          unit_price_inr?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rate_limits: {
+        Row: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          hits?: number
+          key: string
+          window_start: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      request_transitions: {
+        Row: {
+          actor: Database["public"]["Enums"]["event_actor"]
+          from_status: Database["public"]["Enums"]["request_status"]
+          to_status: Database["public"]["Enums"]["request_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          actor: Database["public"]["Enums"]["event_actor"]
+          from_status: Database["public"]["Enums"]["request_status"]
+          to_status: Database["public"]["Enums"]["request_status"]
+        }
+        Update: {
+          actor?: Database["public"]["Enums"]["event_actor"]
+          from_status?: Database["public"]["Enums"]["request_status"]
+          to_status?: Database["public"]["Enums"]["request_status"]
+        }
+        Relationships: []
+      }
+      requests: {
+        Row: {
+          accepted_at: string | null
+          accepted_offer_id: string | null
+          buyer_baseline_minutes: number | null
+          buyer_id: string
+          category: string | null
+          closed_at: string | null
+          created_at: string
+          first_offer_at: string | null
+          id: string
+          idempotency_key: string | null
+          ip_hash: string | null
+          is_sample: boolean
+          machine_ref: string | null
+          manufacturer: string | null
+          mismatch_count: number
+          needed_by: string
+          outcome_reason: string | null
+          part_number: string | null
+          part_number_norm: string | null
+          part_text: string
+          photo_path: string | null
+          quantity: number
+          ready_at: string | null
+          received_at: string | null
+          ref: string
+          status: Database["public"]["Enums"]["request_status"]
+          token_hash: string
+          token_revoked_at: string | null
+          updated_at: string
+          urgency: Database["public"]["Enums"]["urgency"]
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_offer_id?: string | null
+          buyer_baseline_minutes?: number | null
+          buyer_id: string
+          category?: string | null
+          closed_at?: string | null
+          created_at?: string
+          first_offer_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          ip_hash?: string | null
+          is_sample?: boolean
+          machine_ref?: string | null
+          manufacturer?: string | null
+          mismatch_count?: number
+          needed_by: string
+          outcome_reason?: string | null
+          part_number?: string | null
+          part_number_norm?: string | null
+          part_text: string
+          photo_path?: string | null
+          quantity: number
+          ready_at?: string | null
+          received_at?: string | null
+          ref?: string
+          status?: Database["public"]["Enums"]["request_status"]
+          token_hash: string
+          token_revoked_at?: string | null
+          updated_at?: string
+          urgency: Database["public"]["Enums"]["urgency"]
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_offer_id?: string | null
+          buyer_baseline_minutes?: number | null
+          buyer_id?: string
+          category?: string | null
+          closed_at?: string | null
+          created_at?: string
+          first_offer_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          ip_hash?: string | null
+          is_sample?: boolean
+          machine_ref?: string | null
+          manufacturer?: string | null
+          mismatch_count?: number
+          needed_by?: string
+          outcome_reason?: string | null
+          part_number?: string | null
+          part_number_norm?: string | null
+          part_text?: string
+          photo_path?: string | null
+          quantity?: number
+          ready_at?: string | null
+          received_at?: string | null
+          ref?: string
+          status?: Database["public"]["Enums"]["request_status"]
+          token_hash?: string
+          token_revoked_at?: string | null
+          updated_at?: string
+          urgency?: Database["public"]["Enums"]["urgency"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requests_accepted_same_request"
+            columns: ["id", "accepted_offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["request_id", "id"]
+          },
+          {
+            foreignKeyName: "requests_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "buyers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suppliers: {
+        Row: {
+          area: string
+          brands: string[]
+          categories: string[]
+          contact_name: string | null
+          created_at: string
+          id: string
+          is_sample: boolean
+          name: string
+          phone: string
+          type: Database["public"]["Enums"]["supplier_type"]
+          verification_note: string | null
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          brands?: string[]
+          categories?: string[]
+          contact_name?: string | null
+          created_at?: string
+          id?: string
+          is_sample?: boolean
+          name: string
+          phone: string
+          type: Database["public"]["Enums"]["supplier_type"]
+          verification_note?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          area?: string
+          brands?: string[]
+          categories?: string[]
+          contact_name?: string | null
+          created_at?: string
+          id?: string
+          is_sample?: boolean
+          name?: string
+          phone?: string
+          type?: Database["public"]["Enums"]["supplier_type"]
+          verification_note?: string | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      accept_offer: {
+        Args: { p_offer_id: string; p_request_id: string }
+        Returns: undefined
+      }
+      apply_transition: {
+        Args: {
+          p_actor: Database["public"]["Enums"]["event_actor"]
+          p_request_id: string
+          p_to: Database["public"]["Enums"]["request_status"]
+        }
+        Returns: Database["public"]["Enums"]["request_status"]
+      }
+      cancel_request: {
+        Args: {
+          p_actor: Database["public"]["Enums"]["event_actor"]
+          p_request_id: string
+        }
+        Returns: undefined
+      }
+      create_offers: {
+        Args: {
+          p_request_id: string
+          p_supplier_ids: string[]
+          p_token_hashes: string[]
+        }
+        Returns: {
+          out_expires_at: string
+          out_offer_id: string
+          out_supplier_id: string
+        }[]
+      }
+      create_request: {
+        Args: { p: Json; p_ip_hash: string; p_token_hash: string }
+        Returns: {
+          out_id: string
+          out_ref: string
+        }[]
+      }
+      hit_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
+      }
+      is_operator: { Args: Record<PropertyKey, never>; Returns: boolean }
+      mark_outcome: {
+        Args: {
+          p_actor?: Database["public"]["Enums"]["event_actor"]
+          p_outcome: string
+          p_reason: string
+          p_request_id: string
+        }
+        Returns: Database["public"]["Enums"]["request_status"]
+      }
+      new_ref: { Args: Record<PropertyKey, never>; Returns: string }
+      normalize_part_number: { Args: { p: string }; Returns: string }
+      record_offer_response: {
+        Args: {
+          p_actor: Database["public"]["Enums"]["event_actor"]
+          p_condition: Database["public"]["Enums"]["offer_condition"]
+          p_decision: string
+          p_idempotency_key: string
+          p_mode: Database["public"]["Enums"]["delivery_mode"]
+          p_notes: string
+          p_offer_id: string
+          p_part_number: string
+          p_photo_path: string
+          p_price: number
+          p_qty: number
+          p_ready_by: string
+          p_source: string
+        }
+        Returns: string
+      }
+      replace_token: {
+        Args: {
+          p_actor?: Database["public"]["Enums"]["event_actor"]
+          p_id: string
+          p_kind: string
+          p_new_hash: string
+        }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      delivery_mode: "pickup" | "delivery"
+      event_actor: "buyer" | "supplier" | "operator" | "system"
+      offer_condition: "new_sealed" | "new_open" | "refurbished"
+      offer_status:
+        | "requested"
+        | "confirmed"
+        | "declined"
+        | "no_reply"
+        | "accepted"
+        | "not_selected"
+        | "withdrawn"
+      request_status:
+        | "NEW"
+        | "SOURCING"
+        | "OFFER_RECEIVED"
+        | "ACCEPTED"
+        | "READY"
+        | "RECEIVED"
+        | "CLOSED_FITTED"
+        | "CLOSED_MISMATCH"
+        | "NO_SUPPLY"
+        | "CANCELLED"
+      supplier_type: "dealer" | "repair_shop" | "factory"
+      urgency: "now" | "today" | "this_week"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      delivery_mode: ["pickup", "delivery"],
+      event_actor: ["buyer", "supplier", "operator", "system"],
+      offer_condition: ["new_sealed", "new_open", "refurbished"],
+      offer_status: [
+        "requested",
+        "confirmed",
+        "declined",
+        "no_reply",
+        "accepted",
+        "not_selected",
+        "withdrawn",
+      ],
+      request_status: [
+        "NEW",
+        "SOURCING",
+        "OFFER_RECEIVED",
+        "ACCEPTED",
+        "READY",
+        "RECEIVED",
+        "CLOSED_FITTED",
+        "CLOSED_MISMATCH",
+        "NO_SUPPLY",
+        "CANCELLED",
+      ],
+      supplier_type: ["dealer", "repair_shop", "factory"],
+      urgency: ["now", "today", "this_week"],
+    },
+  },
+} as const

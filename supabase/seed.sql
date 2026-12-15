@@ -1,0 +1,48 @@
+-- Sample suppliers and catalog parts for demo mode (all marked is_sample = true)
+insert into public.suppliers (name, type, contact_name, phone, area, categories, brands, is_sample) values
+  ('Bhosari Bearing House', 'dealer', 'Rajesh Kulkarni', '9822011001', 'Bhosari MIDC', array['Bearings', 'Belts and pulleys'], array['SKF', 'FAG', 'NSK'], true),
+  ('Pimpri Industrial Spares', 'dealer', 'Amit Deshmukh', '9822011002', 'Pimpri', array['Bearings', 'Pneumatic fittings and tubing'], array['SKF', 'Festo', 'SMC'], true),
+  ('Chakan Pneumatics & Valves', 'dealer', 'Suresh Patil', '9822011003', 'Chakan MIDC', array['Pneumatic fittings and tubing'], array['Festo', 'SMC', 'Janatics'], true),
+  ('Sahyadri Drives & Belts', 'dealer', 'Vikram Joshi', '9822011004', 'Bhosari MIDC', array['Belts and pulleys', 'Motors and gearbox parts'], array['Fenner', 'Gates', 'Bonfiglioli'], true),
+  ('Deccan Switchgear Co', 'dealer', 'Nikhil Gokhale', '9822011005', 'Pimpri', array['Contactors and relays'], array['Schneider', 'Siemens', 'ABB'], true),
+  ('Talawade Motor Rewinders', 'repair_shop', 'Prakash Shinde', '9822011006', 'Talawade', array['Motors and gearbox parts'], array['Crompton', 'ABB', 'Siemens'], true),
+  ('Chinchwad Automation', 'dealer', 'Sneha Kale', '9822011007', 'Chinchwad', array['Contactors and relays', 'Pneumatic fittings and tubing'], array['Omron', 'Schneider', 'Festo'], true),
+  ('Khed Engineering Stores', 'dealer', 'Mahesh Pawar', '9822011008', 'Chakan MIDC', array['Bearings', 'Motors and gearbox parts'], array['NTN', 'TIMKEN', 'SKF'], true),
+  ('Moshi Mill Stores', 'dealer', 'Anil Bhosale', '9822011009', 'Moshi', array['Belts and pulleys', 'Other (not safety equipment)'], array['Fenner', 'Optibelt'], true),
+  ('Alandi Gearbox Works', 'repair_shop', 'Deepak More', '9822011010', 'Alandi Phata', array['Motors and gearbox parts'], array['Elecon', 'Bonfiglioli'], true),
+  ('Pune Industrial Sealings', 'dealer', 'Kiran Chavan', '9822011011', 'Bhosari MIDC', array['Other (not safety equipment)', 'Pneumatic fittings and tubing'], array['Parker', 'SKF'], true),
+  ('Chakan Electro Controls', 'dealer', 'Rohan Sawant', '9822011012', 'Chakan MIDC', array['Contactors and relays'], array['L&T', 'Siemens', 'ABB'], true)
+on conflict do nothing;
+
+insert into public.catalog_parts (manufacturer, part_number, part_number_norm, description, category, is_sample) values
+  ('SKF', '6205-2RS1', '62052RS1', 'Deep groove ball bearing 25x52x15mm double rubber seal', 'Bearings', true),
+  ('SKF', '6206-2Z', '62062Z', 'Deep groove ball bearing 30x62x16mm double metal shield', 'Bearings', true),
+  ('SKF', '6305-2RS1', '63052RS1', 'Deep groove ball bearing 25x62x17mm sealed', 'Bearings', true),
+  ('SKF', '6308-2Z', '63082Z', 'Deep groove ball bearing 40x90x23mm shielded', 'Bearings', true),
+  ('FAG', '6204-2RSR', '62042RSR', 'Deep groove ball bearing 20x47x14mm lip seal', 'Bearings', true),
+  ('FAG', '22210-E1-XL', '22210E1XL', 'Spherical roller bearing 50x90x23mm', 'Bearings', true),
+  ('NSK', '6004DDU', '6004DDU', 'Deep groove ball bearing 20x42x12mm contact seal', 'Bearings', true),
+  ('NTN', 'UC205D1', 'UC205D1', 'Insert ball bearing 25mm bore set screw', 'Bearings', true),
+  ('TIMKEN', '30206', '30206', 'Tapered roller bearing 30x62x17.25mm', 'Bearings', true),
+  ('SKF', 'NU 206 ECP', 'NU206ECP', 'Cylindrical roller bearing 30x62x16mm polyamide cage', 'Bearings', true),
+  ('Fenner', 'SPZ-1250', 'SPZ1250', 'Wedge V-belt 1250mm pitch length', 'Belts and pulleys', true),
+  ('Fenner', 'SPA-1600', 'SPA1600', 'Wedge V-belt 1600mm pitch length', 'Belts and pulleys', true),
+  ('Fenner', 'SPB-2120', 'SPB2120', 'Wedge V-belt 2120mm pitch length', 'Belts and pulleys', true),
+  ('Gates', '5M-750-15', '5M75015', 'HTD timing belt 5mm pitch 750mm 15mm wide', 'Belts and pulleys', true),
+  ('Optibelt', '8M-1200-30', '8M120030', 'Omega timing belt 8mm pitch 1200mm 30mm wide', 'Belts and pulleys', true),
+  ('Festo', 'QS-8-6', 'QS86', 'Push-in straight union reducer 8mm to 6mm', 'Pneumatic fittings and tubing', true),
+  ('Festo', 'QS-1/4-8', 'QS148', 'Push-in male straight fitting G1/4 8mm', 'Pneumatic fittings and tubing', true),
+  ('Festo', 'VUVG-L14-M52-AT-G18-1P3', 'VUVGL14M52ATG181P3', '5/2-way solenoid valve G1/8 24VDC', 'Pneumatic fittings and tubing', true),
+  ('SMC', 'KQ2H08-02AS', 'KQ2H0802AS', 'One-touch male connector 8mm R1/4', 'Pneumatic fittings and tubing', true),
+  ('SMC', 'SY5120-5LZD-01', 'SY51205LZD01', '5-port solenoid valve 24VDC 1/8PT', 'Pneumatic fittings and tubing', true),
+  ('Janatics', 'DSNU-25-50-PPV-A', 'DSNU2550PPVA', 'Round pneumatic cylinder 25mm bore 50mm stroke', 'Pneumatic fittings and tubing', true),
+  ('Schneider', 'LC1D18M7', 'LC1D18M7', 'TeSys D contactor 3P AC-3 18A 220VAC coil', 'Contactors and relays', true),
+  ('Schneider', 'LC1D25B7', 'LC1D25B7', 'TeSys D contactor 3P AC-3 25A 24VAC coil', 'Contactors and relays', true),
+  ('Schneider', 'LRD16', 'LRD16', 'TeSys thermal overload relay 9-13A', 'Contactors and relays', true),
+  ('Siemens', '3RT2026-1AP00', '3RT20261AP00', 'SIRIUS power contactor AC-3 25A 230VAC', 'Contactors and relays', true),
+  ('Omron', 'MY2N-GS-24VDC', 'MY2NGS24VDC', 'Plug-in DPDT relay 24VDC with LED', 'Contactors and relays', true),
+  ('L&T', 'MNX-18', 'MNX18', '3-pole power contactor 18A 240VAC', 'Contactors and relays', true),
+  ('Bonfiglioli', 'W63-U-30-P80-B5', 'W63U30P80B5', 'Worm gearbox size 63 ratio 30:1 IEC80 B5', 'Motors and gearbox parts', true),
+  ('Crompton', 'ND90L-4P-1.5KW', 'ND90L4P15KW', 'Cooling fan cowl and terminal box 1.5kW 4P', 'Motors and gearbox parts', true),
+  ('Parker', 'TC-35-52-8-NBR', 'TC35528NBR', 'Rotary shaft oil seal 35x52x8mm NBR', 'Other (not safety equipment)', true)
+on conflict (manufacturer, part_number_norm) do nothing;
