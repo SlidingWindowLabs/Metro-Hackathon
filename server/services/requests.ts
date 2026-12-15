@@ -1,12 +1,15 @@
 import 'server-only';
 import {
   istLocalToUtcIso,
+  TOKEN_RE,
   type CreateRequestInput,
+  type RequestStatus,
   type Result,
 } from '@/lib/contracts';
+import type { Json } from '@/lib/database.types';
 import { admin } from '@/server/db/admin';
-import { mapDbError, ok } from '@/server/errors';
-import { newToken } from '@/server/tokens';
+import { fail, mapDbError, ok } from '@/server/errors';
+import { hashToken, newToken } from '@/server/tokens';
 
 const IST_LOCAL_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
@@ -80,4 +83,155 @@ export async function createRequest(
   }
 
   return mapDbError(error ?? { message: 'create_request_failed' });
+}
+
+async function findRequestIdByToken(
+  token: string,
+): Promise<Result<{ id: string }>> {
+  if (!TOKEN_RE.test(token)) {
+    return fail('not_found', 'This link is not valid');
+  }
+
+  const hash = hashToken(token);
+  const { data, error } = await admin
+    .from('requests')
+    .select('id')
+    .eq('token_hash', hash)
+    .is('token_revoked_at', null)
+    .maybeSingle();
+
+  if (error) return mapDbError(error);
+  if (!data) return fail('not_found', 'This link is not valid');
+  return ok({ id: data.id });
+}
+
+export async function acceptOffer(
+  token: string,
+  offerId: string,
+): Promise<Result<{ status: 'ACCEPTED' }>> {
+  const req = await findRequestIdByToken(token);
+  if (!req.ok) return req;
+
+  const { error } = await admin.rpc('accept_offer', {
+    p_request_id: req.data.id,
+    p_offer_id: offerId,
+  });
+  if (error) return mapDbError(error);
+  return ok({ status: 'ACCEPTED' });
+}
+
+export async function markOutcome(
+  token: string,
+  outcome: 'received' | 'fitted' | 'not_fitted',
+  reason?: string,
+): Promise<Result<{ status: RequestStatus }>> {
+  const req = await findRequestIdByToken(token);
+  if (!req.ok) return req;
+
+  const { data, error } = await admin.rpc('mark_outcome', {
+    p_request_id: req.data.id,
+    p_outcome: outcome,
+    p_reason: (reason ?? null) as unknown as string,
+    p_actor: 'buyer',
+  });
+  if (error || !data) {
+    return mapDbError(error ?? { message: 'mark_outcome_failed' });
+  }
+  return ok({ status: data });
+}
+
+export async function cancelRequest(
+  token: string,
+): Promise<Result<{ status: 'CANCELLED' }>> {
+  const req = await findRequestIdByToken(token);
+  if (!req.ok) return req;
+
+  const { error } = await admin.rpc('cancel_request', {
+    p_request_id: req.data.id,
+    p_actor: 'buyer',
+  });
+  if (error) return mapDbError(error);
+  return ok({ status: 'CANCELLED' });
+}
+
+export async function setRequestStatus(
+  requestId: string,
+  toStatus: RequestStatus,
+): Promise<Result<{ status: RequestStatus }>> {
+  if (toStatus === 'CANCELLED') {
+    const { error } = await admin.rpc('cancel_request', {
+      p_request_id: requestId,
+      p_actor: 'operator',
+    });
+    if (error) return mapDbError(error);
+    return ok({ status: 'CANCELLED' });
+  }
+
+  const { data, error } = await admin.rpc('set_request_status', {
+    p_request_id: requestId,
+    p_to: toStatus,
+  });
+  if (error || !data) {
+    return mapDbError(error ?? { message: 'set_request_status_failed' });
+  }
+  return ok({ status: data });
+}
+
+export async function logEvent(
+  requestId: string,
+  offerId: string | null,
+  type: 'MANUAL_NOTE' | 'PHYSICAL_CHECK',
+  payload: Record<string, unknown>,
+): Promise<Result<null>> {
+  const { error } = await admin.rpc('log_event', {
+    p_request_id: requestId,
+    p_offer_id: offerId as unknown as string,
+    p_type: type,
+    p_payload: payload as Json,
+  });
+  if (error) return mapDbError(error);
+  return ok(null);
+}
+
+export async function setRequestSample(
+  requestId: string,
+  isSample: boolean,
+): Promise<Result<null>> {
+  const { error } = await admin.rpc('set_request_sample', {
+    p_request_id: requestId,
+    p_is_sample: isSample,
+  });
+  if (error) return mapDbError(error);
+  return ok(null);
+}
+
+export async function reissueLink(
+  kind: 'request' | 'offer',
+  id: string,
+): Promise<Result<{ url: string }>> {
+  const { token, hash } = newToken();
+  const { error } = await admin.rpc('replace_token', {
+    p_kind: kind,
+    p_id: id,
+    p_new_hash: hash,
+    p_actor: 'operator',
+  });
+  if (error) return mapDbError(error);
+  const { env } = await import('@/server/env');
+  const baseUrl = env.APP_BASE_URL.replace(/\/+$/, '');
+  return ok({ url: `${baseUrl}/${kind === 'request' ? 'r' : 's'}/${token}` });
+}
+
+export async function revokeLink(
+  kind: 'request' | 'offer',
+  id: string,
+): Promise<Result<null>> {
+  const { error } = await admin.rpc('replace_token', {
+    p_kind: kind,
+    p_id: id,
+    p_new_hash: null as unknown as string,
+    p_actor: 'operator',
+  });
+  if (error) return mapDbError(error);
+  return ok(null);
 }

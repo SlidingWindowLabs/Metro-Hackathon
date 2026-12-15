@@ -3,16 +3,28 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
+  AcceptOfferSchema,
   CreateRequestSchema,
   hasBlockedKeyword,
+  MarkOutcomeSchema,
+  TOKEN_RE,
+  type AcceptOfferInput,
   type CreateRequestInput,
+  type MarkOutcomeInput,
+  type RequestStatus,
   type Result,
 } from '@/lib/contracts';
 import { guarded } from '@/server/actions/_wrap';
 import { env } from '@/server/env';
-import { fail } from '@/server/errors';
+import { fail, zodFail } from '@/server/errors';
 import { hashIp, hitRateLimit } from '@/server/rate-limit';
-import { createRequest } from '@/server/services/requests';
+import {
+  acceptOffer,
+  cancelRequest,
+  createRequest,
+  markOutcome,
+} from '@/server/services/requests';
+import { hashToken } from '@/server/tokens';
 import { verifyUploaded } from '@/server/uploads';
 
 export async function createRequestAction(
@@ -85,5 +97,65 @@ export async function createRequestAction(
     }
 
     redirect(`/r/${res.data.token}?new=1`);
+  });
+}
+
+async function guardBuyerToken(
+  token: string,
+): Promise<Extract<Result<never>, { ok: false }> | null> {
+  if (!TOKEN_RE.test(token)) {
+    return fail('not_found', 'This link is not valid');
+  }
+  const allowed = await hitRateLimit(`act:${hashToken(token)}`, 12, 60);
+  if (!allowed) {
+    return fail('rate_limited', 'Too many requests. Please wait and try again.');
+  }
+  return null;
+}
+
+export async function acceptOfferAction(
+  input: AcceptOfferInput,
+): Promise<Result<{ status: 'ACCEPTED' }>> {
+  return guarded('acceptOffer', async () => {
+    const blocked = await guardBuyerToken(input?.token ?? '');
+    if (blocked) return blocked;
+
+    const parsed = AcceptOfferSchema.safeParse(input);
+    if (!parsed.success) {
+      return zodFail(parsed.error.issues);
+    }
+
+    return acceptOffer(parsed.data.token, parsed.data.offerId);
+  });
+}
+
+export async function markOutcomeAction(
+  input: MarkOutcomeInput,
+): Promise<Result<{ status: RequestStatus }>> {
+  return guarded('markOutcome', async () => {
+    const blocked = await guardBuyerToken(input?.token ?? '');
+    if (blocked) return blocked;
+
+    const parsed = MarkOutcomeSchema.safeParse(input);
+    if (!parsed.success) {
+      return zodFail(parsed.error.issues);
+    }
+
+    return markOutcome(
+      parsed.data.token,
+      parsed.data.outcome,
+      parsed.data.outcome === 'not_fitted' ? parsed.data.reason : undefined,
+    );
+  });
+}
+
+export async function cancelRequestAction(
+  token: string,
+): Promise<Result<{ status: 'CANCELLED' }>> {
+  return guarded('cancelRequest', async () => {
+    const blocked = await guardBuyerToken(token ?? '');
+    if (blocked) return blocked;
+
+    return cancelRequest(token);
   });
 }

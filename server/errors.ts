@@ -34,6 +34,17 @@ export function fail(
   };
 }
 
+export function zodFail(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>) {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = issue.path.map(String).join('.') || '_form';
+    if (!fieldErrors[key]) {
+      fieldErrors[key] = issue.message;
+    }
+  }
+  return fail('validation', 'Please check the highlighted fields', fieldErrors);
+}
+
 export function mapDbError(err: {
   message: string;
   code?: string;

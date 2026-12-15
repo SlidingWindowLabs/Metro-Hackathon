@@ -476,6 +476,15 @@ export type Database = {
         Returns: boolean
       }
       is_operator: { Args: Record<PropertyKey, never>; Returns: boolean }
+      log_event: {
+        Args: {
+          p_offer_id: string
+          p_payload: Json
+          p_request_id: string
+          p_type: string
+        }
+        Returns: undefined
+      }
       mark_outcome: {
         Args: {
           p_actor?: Database["public"]["Enums"]["event_actor"]
@@ -485,6 +494,7 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["request_status"]
       }
+      metrics_summary: { Args: { p_include_sample?: boolean }; Returns: Json }
       new_ref: { Args: Record<PropertyKey, never>; Returns: string }
       normalize_part_number: { Args: { p: string }; Returns: string }
       record_offer_response: {
@@ -512,6 +522,39 @@ export type Database = {
           p_kind: string
           p_new_hash: string
         }
+        Returns: undefined
+      }
+      search_parts: {
+        Args: { max_rows?: number; q: string }
+        Returns: {
+          category: string
+          description: string
+          id: string
+          manufacturer: string
+          part_number: string
+          score: number
+        }[]
+      }
+      set_offer_status: {
+        Args: {
+          p_offer_id: string
+          p_to: Database["public"]["Enums"]["offer_status"]
+        }
+        Returns: undefined
+      }
+      set_request_sample: {
+        Args: { p_is_sample: boolean; p_request_id: string }
+        Returns: undefined
+      }
+      set_request_status: {
+        Args: {
+          p_request_id: string
+          p_to: Database["public"]["Enums"]["request_status"]
+        }
+        Returns: Database["public"]["Enums"]["request_status"]
+      }
+      update_offer_meta: {
+        Args: { p_distance_bucket: string; p_offer_id: string }
         Returns: undefined
       }
     }

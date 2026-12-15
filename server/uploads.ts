@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Result } from '@/lib/contracts';
 import { admin } from '@/server/db/admin';
 import { fail, ok } from '@/server/errors';
+import { hashToken } from '@/server/tokens';
 
 export const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const MAX_BYTES = 2 * 1024 * 1024;
@@ -46,11 +47,12 @@ function hasValidMagicBytes(buf: Uint8Array): boolean {
 }
 
 export async function signUpload(
-  kind: 'request',
-  ctx: { contentType: string; size: number },
+  kind: 'request' | 'offer' | 'ops',
+  ctx: { offerId?: string; contentType: string; size: number },
 ): Promise<Result<{ path: string; uploadToken: string; signedUrl: string }>> {
   if (
-    kind !== 'request' ||
+    (kind !== 'request' && kind !== 'offer' && kind !== 'ops') ||
+    (kind !== 'request' && !ctx.offerId) ||
     !isAllowedType(ctx.contentType) ||
     !Number.isInteger(ctx.size) ||
     ctx.size < 1 ||
@@ -60,7 +62,10 @@ export async function signUpload(
   }
 
   const ext = EXT_BY_TYPE[ctx.contentType];
-  const path = `pending/${randomUUID()}.${ext}`;
+  const path =
+    kind === 'request'
+      ? `pending/${randomUUID()}.${ext}`
+      : `offers/${ctx.offerId}/${randomUUID()}.${ext}`;
 
   const { data, error } = await admin.storage
     .from('part-photos')
@@ -101,4 +106,67 @@ export async function verifyUploaded(
   }
 
   return true;
+}
+
+const CLOSED_OFFER_STATUSES = new Set(['accepted', 'not_selected', 'withdrawn']);
+const CLOSED_REQUEST_STATUSES = new Set([
+  'ACCEPTED',
+  'READY',
+  'RECEIVED',
+  'CLOSED_FITTED',
+  'CLOSED_MISMATCH',
+  'CANCELLED',
+  'NO_SUPPLY',
+]);
+
+export async function authorizeOfferUpload(
+  token: string,
+): Promise<Result<{ offerId: string; tokenHash: string }>> {
+  const tokenHash = hashToken(token);
+  const { data: offer, error } = await admin
+    .from('offers')
+    .select('id, status, expires_at, token_revoked_at, request:requests(status)')
+    .eq('token_hash', tokenHash)
+    .maybeSingle();
+
+  if (error || !offer || offer.token_revoked_at !== null) {
+    return fail('not_found', 'Offer not found');
+  }
+
+  const reqRow = Array.isArray(offer.request)
+    ? offer.request[0]
+    : offer.request;
+  if (
+    CLOSED_OFFER_STATUSES.has(offer.status) ||
+    (reqRow && CLOSED_REQUEST_STATUSES.has(reqRow.status))
+  ) {
+    return fail('closed', 'This request is closed');
+  }
+
+  if (Date.parse(offer.expires_at) < Date.now()) {
+    return fail('expired', 'This link has expired');
+  }
+
+  return ok({ offerId: offer.id, tokenHash });
+}
+
+export async function signOpsUpload(
+  offerId: string,
+  ctx: { contentType: string; size: number },
+): Promise<Result<{ path: string; uploadToken: string; signedUrl: string }>> {
+  const { data: offer, error } = await admin
+    .from('offers')
+    .select('id')
+    .eq('id', offerId)
+    .maybeSingle();
+
+  if (error || !offer) {
+    return fail('not_found', 'Offer not found');
+  }
+
+  return signUpload('ops', {
+    offerId: offer.id,
+    contentType: ctx.contentType,
+    size: ctx.size,
+  });
 }

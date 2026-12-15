@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'closed'
   | 'expired'
   | 'validation'
+  | 'blocked_category'
   | 'forbidden'
   | 'rate_limited'
   | 'upload_rejected'
@@ -20,6 +21,59 @@ export type Result<T> =
       ref?: string;
       fieldErrors?: Record<string, string>;
     };
+
+export type FormState<T = void> = Result<T> | null;
+
+export const REQUEST_STATUSES = [
+  'NEW',
+  'SOURCING',
+  'OFFER_RECEIVED',
+  'ACCEPTED',
+  'READY',
+  'RECEIVED',
+  'CLOSED_FITTED',
+  'CLOSED_MISMATCH',
+  'NO_SUPPLY',
+  'CANCELLED',
+] as const;
+
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+export type OfferStatus =
+  | 'requested'
+  | 'confirmed'
+  | 'declined'
+  | 'no_reply'
+  | 'accepted'
+  | 'not_selected'
+  | 'withdrawn';
+
+export type Urgency = 'now' | 'today' | 'this_week';
+export type Condition = 'new_sealed' | 'new_open' | 'refurbished';
+export type DeliveryMode = 'pickup' | 'delivery';
+export type DistanceBucket = 'under_5km' | '5_15km' | 'over_15km' | 'unknown';
+export type OfferSource = 'link' | 'phone' | 'whatsapp' | 'in_person';
+export type EventActor = 'buyer' | 'supplier' | 'operator' | 'system';
+
+export type EventType =
+  | 'REQUEST_CREATED'
+  | 'OFFER_REQUESTED'
+  | 'OFFER_CONFIRMED'
+  | 'OFFER_AMENDED'
+  | 'OFFER_DECLINED'
+  | 'OFFER_ACCEPTED'
+  | 'OFFER_STATUS_CHANGED'
+  | 'STATUS_CHANGED'
+  | 'RECEIVED'
+  | 'OUTCOME_FITTED'
+  | 'OUTCOME_MISMATCH'
+  | 'REQUEST_CANCELLED'
+  | 'LINK_REISSUED'
+  | 'LINK_REVOKED'
+  | 'MANUAL_NOTE'
+  | 'PHYSICAL_CHECK';
+
+export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
 export const CATEGORIES = [
   'Bearings',
@@ -143,24 +197,258 @@ export const CreateRequestSchema = z
 
 export type CreateRequestInput = z.infer<typeof CreateRequestSchema>;
 
-export const SignUploadSchema = z.object({
-  kind: z.literal('request'),
+const uploadBase = {
   contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
   size: z
     .number()
     .int()
     .min(1)
     .max(2 * 1024 * 1024),
-});
+};
+
+export const SignUploadSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('request'),
+    ...uploadBase,
+  }),
+  z.object({
+    kind: z.literal('offer'),
+    token: z.string().regex(TOKEN_RE, 'This link is not valid'),
+    ...uploadBase,
+  }),
+  z.object({
+    kind: z.literal('ops'),
+    offerId: z.string().uuid(),
+    ...uploadBase,
+  }),
+]);
 
 export type SignUploadInput = z.infer<typeof SignUploadSchema>;
+
+const readyByLocalSchema = z
+  .string()
+  .regex(IST_LOCAL_RE, 'Expected YYYY-MM-DDTHH:mm')
+  .transform((val, ctx) => {
+    let iso: string;
+    try {
+      iso = istLocalToUtcIso(val);
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'Invalid date/time' });
+      return z.NEVER;
+    }
+    const ms = Date.parse(iso);
+    const now = Date.now();
+    if (ms < now || ms > now + MAX_NEEDED_BY_MS) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Ready-by must not be in the past and at most 30 days away',
+      });
+      return z.NEVER;
+    }
+    return iso;
+  });
+
+const offerHaveFields = {
+  condition: z.enum(['new_sealed', 'new_open']),
+  partNumberConfirmed: z.string().trim().min(1).max(60),
+  quantityAvailable: z.coerce.number().int().min(1).max(100000),
+  unitPriceInr: z.coerce
+    .number()
+    .positive()
+    .max(10_000_000)
+    .refine((n) => Number.isFinite(n) && Number(n.toFixed(2)) === n, {
+      message: 'Enter at most 2 decimal places',
+    }),
+  deliveryMode: z.enum(['pickup', 'delivery']),
+  readyByLocal: readyByLocalSchema,
+  photoPath: z.string().startsWith('offers/'),
+  notes: z.string().trim().max(300).optional(),
+};
+
+export const OfferResponseSchema = z.discriminatedUnion('decision', [
+  z.object({
+    token: z.string().regex(TOKEN_RE, 'This link is not valid'),
+    idempotencyKey: z.string().uuid().optional(),
+    decision: z.literal('decline'),
+  }),
+  z.object({
+    token: z.string().regex(TOKEN_RE, 'This link is not valid'),
+    idempotencyKey: z.string().uuid().optional(),
+    decision: z.literal('have'),
+    ...offerHaveFields,
+  }),
+]);
+
+export type OfferResponseInput = z.infer<typeof OfferResponseSchema>;
+
+export const ManualOfferSchema = z.object({
+  offerId: z.string().uuid(),
+  source: z.enum(['phone', 'whatsapp', 'in_person']),
+  distanceBucket: z
+    .enum(['under_5km', '5_15km', 'over_15km', 'unknown'])
+    .optional(),
+  ...offerHaveFields,
+});
+
+export type ManualOfferInput = z.infer<typeof ManualOfferSchema>;
+
+export const CreateOffersSchema = z.object({
+  requestId: z.string().uuid(),
+  supplierIds: z.array(z.string().uuid()).min(1).max(5),
+});
+
+export type CreateOffersInput = z.infer<typeof CreateOffersSchema>;
+
+export const AcceptOfferSchema = z.object({
+  token: z.string().regex(TOKEN_RE, 'This link is not valid'),
+  offerId: z.string().uuid(),
+});
+
+export type AcceptOfferInput = z.infer<typeof AcceptOfferSchema>;
+
+export const MarkOutcomeSchema = z.discriminatedUnion('outcome', [
+  z.object({
+    token: z.string().regex(TOKEN_RE, 'This link is not valid'),
+    outcome: z.literal('received'),
+  }),
+  z.object({
+    token: z.string().regex(TOKEN_RE, 'This link is not valid'),
+    outcome: z.literal('fitted'),
+  }),
+  z.object({
+    token: z.string().regex(TOKEN_RE, 'This link is not valid'),
+    outcome: z.literal('not_fitted'),
+    reason: z
+      .string()
+      .trim()
+      .min(5, 'Tell us briefly what was wrong')
+      .max(300),
+  }),
+]);
+
+export type MarkOutcomeInput = z.infer<typeof MarkOutcomeSchema>;
+
+export const SetRequestStatusSchema = z.object({
+  requestId: z.string().uuid(),
+  toStatus: z.enum(REQUEST_STATUSES),
+});
+
+export type SetRequestStatusInput = z.infer<typeof SetRequestStatusSchema>;
+
+export const SetOfferStatusSchema = z.object({
+  offerId: z.string().uuid(),
+  toStatus: z.enum(['no_reply', 'withdrawn']),
+});
+
+export type SetOfferStatusInput = z.infer<typeof SetOfferStatusSchema>;
+
+export const UpdateOfferMetaSchema = z.object({
+  offerId: z.string().uuid(),
+  distanceBucket: z.enum(['under_5km', '5_15km', 'over_15km', 'unknown']),
+});
+
+export type UpdateOfferMetaInput = z.infer<typeof UpdateOfferMetaSchema>;
+
+export const LogEventSchema = z.discriminatedUnion('type', [
+  z.object({
+    requestId: z.string().uuid(),
+    offerId: z.string().uuid().nullable().optional(),
+    type: z.literal('MANUAL_NOTE'),
+    text: z.string().trim().min(1).max(500),
+  }),
+  z.object({
+    requestId: z.string().uuid(),
+    offerId: z.string().uuid().nullable().optional(),
+    type: z.literal('PHYSICAL_CHECK'),
+    matches: z.boolean(),
+  }),
+]);
+
+export type LogEventInput = z.infer<typeof LogEventSchema>;
+
+export type BuyerOfferCard = {
+  id: string;
+  status: 'confirmed' | 'accepted' | 'not_selected';
+  supplierLabel: string;
+  condition: Condition;
+  partNumberConfirmed: string;
+  quantityAvailable: number;
+  unitPriceInr: number;
+  readyBy: string;
+  deliveryMode: DeliveryMode;
+  distanceBucket: DistanceBucket;
+  photoUrl: string;
+};
+
+export type BuyerTimelineItem = {
+  type: EventType;
+  label: string;
+  at: string;
+};
+
+export type BuyerRequestView = {
+  ref: string;
+  status: RequestStatus;
+  isSample: boolean;
+  part: {
+    text: string;
+    manufacturer?: string;
+    partNumber?: string;
+    quantity: number;
+    neededBy: string;
+    urgency: Urgency;
+    photoUrl?: string;
+  };
+  offers: BuyerOfferCard[];
+  acceptedOffer?: {
+    offerId: string;
+    supplierName: string;
+    supplierArea: string;
+  };
+  timeline: BuyerTimelineItem[];
+  can: {
+    accept: boolean;
+    cancel: boolean;
+    markReceived: boolean;
+    reportOutcome: boolean;
+  };
+  serverTime: string;
+  etag: string;
+};
+
+export type SupplierOfferView = {
+  ref: string;
+  state: 'open' | 'submitted' | 'declined' | 'closed' | 'expired';
+  part: {
+    text: string;
+    manufacturer?: string;
+    partNumber?: string;
+    quantity: number;
+    neededBy: string;
+    buyerArea: string;
+    photoUrl?: string;
+  };
+  expiresAt: string;
+  serverTime: string;
+  myResponse?: {
+    status: OfferStatus;
+    condition?: Condition;
+    partNumberConfirmed?: string;
+    quantityAvailable?: number;
+    unitPriceInr?: number;
+    deliveryMode?: DeliveryMode;
+    readyBy?: string;
+    photoUrl?: string;
+    notes?: string;
+  };
+};
 
 export type OpsQueueRow = {
   id: string;
   ref: string;
   createdAt: string;
   neededBy: string;
-  urgency: 'now' | 'today' | 'this_week';
+  urgency: Urgency;
   partText: string;
   partNumber: string | null;
   quantity: number;
@@ -169,4 +457,83 @@ export type OpsQueueRow = {
   area: string;
   offersSent: number;
   offersConfirmed: number;
+};
+
+export type OpsOfferRow = {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  supplierPhoneDigits?: string;
+  status: OfferStatus;
+  source?: OfferSource;
+  condition?: Condition;
+  partNumberConfirmed?: string;
+  quantityAvailable?: number;
+  unitPriceInr?: number;
+  readyBy?: string;
+  deliveryMode?: DeliveryMode;
+  distanceBucket: DistanceBucket;
+  photoUrl?: string;
+  notes?: string;
+  requestedAt: string;
+  respondedAt?: string;
+  expiresAt: string;
+};
+
+export type OpsTimelineItem = {
+  type: EventType;
+  label: string;
+  at: string;
+  actor: EventActor;
+};
+
+export type OpsSupplierRow = {
+  id: string;
+  name: string;
+  type: 'dealer' | 'repair_shop' | 'factory';
+  area: string;
+  phoneDigits?: string;
+  categories: string[];
+  brands: string[];
+  avgResponseMin?: number;
+  matchHint?: 'category' | 'brand' | 'both';
+  isSample: boolean;
+};
+
+export type OpsRequestDetail = {
+  id: string;
+  ref: string;
+  status: RequestStatus;
+  allowedNext: RequestStatus[];
+  part: BuyerRequestView['part'];
+  buyer: {
+    plantName: string;
+    contactName: string;
+    phoneDigits: string;
+    area: string;
+  };
+  baselineMinutes?: number;
+  mismatchCount: number;
+  isSample: boolean;
+  offers: OpsOfferRow[];
+  suppliers: OpsSupplierRow[];
+  timeline: OpsTimelineItem[];
+};
+
+export type CatalogPartHit = {
+  id: string;
+  partNumber: string;
+  manufacturer: string;
+  category: string;
+  description: string;
+  specs?: Record<string, unknown>;
+};
+
+export type CreatedOfferLink = {
+  offerId: string;
+  supplierId: string;
+  supplierName: string;
+  supplierUrl: string;
+  waUrl: string;
+  expiresAt: string;
 };

@@ -1,13 +1,31 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { SignUploadSchema } from '@/lib/contracts';
+import { SignUploadSchema, type ErrorCode, type Result } from '@/lib/contracts';
+import { operatorOrForbidden } from '@/server/db/session';
 import { fail } from '@/server/errors';
 import { getClientIp, sameOrigin } from '@/server/http';
 import { hashIp, hitRateLimit } from '@/server/rate-limit';
-import { signUpload } from '@/server/uploads';
+import {
+  authorizeOfferUpload,
+  signOpsUpload,
+  signUpload,
+} from '@/server/uploads';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const STATUS_BY_CODE: Record<ErrorCode, number> = {
+  validation: 400,
+  blocked_category: 400,
+  upload_rejected: 400,
+  forbidden: 403,
+  not_found: 404,
+  conflict: 409,
+  closed: 410,
+  expired: 410,
+  rate_limited: 429,
+  internal: 500,
+};
 
 function respond(body: unknown, status: number, reqId: string) {
   return NextResponse.json(body, {
@@ -47,24 +65,54 @@ export async function POST(req: Request) {
     return respond(fail('upload_rejected', 'Invalid upload request'), 400, reqId);
   }
 
-  const ipHash = hashIp(getClientIp(req));
-  const allowed = await hitRateLimit(`sign:${ipHash}`, 30, 3600);
-  if (!allowed) {
-    return respond(
-      fail('rate_limited', 'Too many upload requests. Please wait.'),
-      429,
-      reqId,
-    );
+  const data = parsed.data;
+  let res: Result<{ path: string; uploadToken: string; signedUrl: string }>;
+
+  if (data.kind === 'request') {
+    const ipHash = hashIp(getClientIp(req));
+    const allowed = await hitRateLimit(`sign:${ipHash}`, 30, 3600);
+    if (!allowed) {
+      return respond(
+        fail('rate_limited', 'Too many upload requests. Please wait.'),
+        429,
+        reqId,
+      );
+    }
+    res = await signUpload('request', {
+      contentType: data.contentType,
+      size: data.size,
+    });
+  } else if (data.kind === 'offer') {
+    const authOffer = await authorizeOfferUpload(data.token);
+    if (!authOffer.ok) {
+      return respond(authOffer, STATUS_BY_CODE[authOffer.code], reqId);
+    }
+    const allowed = await hitRateLimit(`sign:${authOffer.data.tokenHash}`, 20, 3600);
+    if (!allowed) {
+      return respond(
+        fail('rate_limited', 'Too many upload requests. Please wait.'),
+        429,
+        reqId,
+      );
+    }
+    res = await signUpload('offer', {
+      offerId: authOffer.data.offerId,
+      contentType: data.contentType,
+      size: data.size,
+    });
+  } else {
+    const auth = await operatorOrForbidden();
+    if (!auth.ok) {
+      return respond(auth, 403, reqId);
+    }
+    res = await signOpsUpload(data.offerId, {
+      contentType: data.contentType,
+      size: data.size,
+    });
   }
 
-  const res = await signUpload(parsed.data.kind, {
-    contentType: parsed.data.contentType,
-    size: parsed.data.size,
-  });
-
   if (!res.ok) {
-    const status = res.code === 'upload_rejected' ? 400 : 500;
-    return respond(res, status, reqId);
+    return respond(res, STATUS_BY_CODE[res.code], reqId);
   }
 
   return respond(res, 200, reqId);
