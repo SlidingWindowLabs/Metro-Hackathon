@@ -537,3 +537,54 @@ export type CreatedOfferLink = {
   waUrl: string;
   expiresAt: string;
 };
+
+export type MetricsMedianStat = {
+  median?: number;
+  n: number;
+};
+
+export type MetricsSummaryRow = {
+  ref: string;
+  createdAt: string;
+  status: RequestStatus;
+  ttfcMin?: number;
+  baselineMin?: number;
+  onTime?: boolean;
+  isSample: boolean;
+};
+
+export type MetricsSupplierRow = {
+  supplierId: string;
+  name: string;
+  sent: number;
+  confirmed: number;
+  avgResponseMin?: number;
+};
+
+export type MetricsSummary = {
+  includeSample: boolean;
+  counts: {
+    requests: number;
+    withConfirmedOffer: number;
+    accepted: number;
+    received: number;
+    fitted: number;
+  };
+  ttfcMin: MetricsMedianStat;
+  timeToAcceptMin: MetricsMedianStat;
+  timeToReceiptMin: MetricsMedianStat;
+  fulfilment: {
+    onTime: number;
+    total: number;
+  };
+  confirmationAccuracy: {
+    matched: number;
+    checked: number;
+  };
+  technicalAcceptance: {
+    fitted: number;
+    received: number;
+  };
+  rows: MetricsSummaryRow[];
+  suppliers: MetricsSupplierRow[];
+};
