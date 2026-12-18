@@ -7,7 +7,7 @@ import {
   type SupplierOfferView,
 } from '@/lib/contracts';
 import { admin } from '@/server/db/admin';
-import { fail, ok } from '@/server/errors';
+import { fail, mapDbError, ok } from '@/server/errors';
 import { hashToken } from '@/server/tokens';
 import { signPhotoUrls } from '@/server/views/_photos';
 
@@ -43,7 +43,10 @@ export async function getSupplierOfferView(
     .is('token_revoked_at', null)
     .maybeSingle();
 
-  if (error || !offerRow) {
+  if (error) {
+    return mapDbError(error);
+  }
+  if (!offerRow) {
     return fail('not_found', 'This link is not valid');
   }
 
@@ -124,6 +127,7 @@ export async function getSupplierOfferView(
               : {}),
             ...(offerRow.ready_by ? { readyBy: offerRow.ready_by } : {}),
             ...(offerPhotoUrl ? { photoUrl: offerPhotoUrl } : {}),
+            ...(offerRow.photo_path ? { photoPath: offerRow.photo_path } : {}),
             ...(offerRow.notes ? { notes: offerRow.notes } : {}),
           },
         }

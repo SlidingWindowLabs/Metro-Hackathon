@@ -86,7 +86,12 @@ export async function verifyUploaded(
   path: string,
   expectedPrefix: string,
 ): Promise<boolean> {
-  if (!path.startsWith(expectedPrefix)) {
+  if (
+    !path ||
+    path.includes('..') ||
+    path.includes('\\') ||
+    !path.startsWith(expectedPrefix)
+  ) {
     return false;
   }
 

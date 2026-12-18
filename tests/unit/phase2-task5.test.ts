@@ -205,6 +205,16 @@ describe('Phase 2 Task 5 services and actions', () => {
   });
 
   it('setRequestStatus routes CANCELLED to cancel_request and reissue/revoke call replace_token', async () => {
+    mockFrom.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: { status: 'SOURCING', accepted_offer_id: null },
+            error: null,
+          }),
+        }),
+      }),
+    });
     mockRpc.mockResolvedValue({ data: null, error: null });
     const cancelled = await setRequestStatus(REQ_ID, 'CANCELLED');
     expect(cancelled).toEqual({ ok: true, data: { status: 'CANCELLED' } });

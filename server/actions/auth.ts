@@ -6,9 +6,17 @@ import { createClient } from '@/lib/supabase/server';
 import { guarded } from '@/server/actions/_wrap';
 import { fail } from '@/server/errors';
 
+function safeNextPath(next?: string | null): string {
+  if (typeof next === 'string' && next.startsWith('/ops') && !next.startsWith('//')) {
+    return next;
+  }
+  return '/ops';
+}
+
 export async function signInAction(input: {
   email: string;
   password: string;
+  next?: string;
 }): Promise<Result<never>> {
   return guarded('signIn', async () => {
     const supabase = await createClient();
@@ -18,16 +26,16 @@ export async function signInAction(input: {
     });
 
     if (error) {
-      return fail('forbidden', 'Invalid email or password');
+      return fail('forbidden', 'Email or password is incorrect');
     }
 
     const { data, error: claimsError } = await supabase.auth.getClaims();
     if (claimsError || data?.claims?.app_metadata?.role !== 'operator') {
       await supabase.auth.signOut();
-      return fail('forbidden', 'Not allowed');
+      return fail('forbidden', 'Email or password is incorrect');
     }
 
-    redirect('/ops');
+    redirect(safeNextPath(input.next));
   });
 }
 

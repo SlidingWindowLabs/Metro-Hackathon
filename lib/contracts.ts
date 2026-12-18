@@ -52,7 +52,7 @@ export type Urgency = 'now' | 'today' | 'this_week';
 export type Condition = 'new_sealed' | 'new_open' | 'refurbished';
 export type DeliveryMode = 'pickup' | 'delivery';
 export type DistanceBucket = 'under_5km' | '5_15km' | 'over_15km' | 'unknown';
-export type OfferSource = 'link' | 'phone' | 'whatsapp' | 'in_person';
+export type OfferSource = 'supplier_link' | 'phone' | 'whatsapp' | 'in_person';
 export type EventActor = 'buyer' | 'supplier' | 'operator' | 'system';
 
 export type EventType =
@@ -108,7 +108,10 @@ export function hasBlockedKeyword(
     .join(' ')
     .toLowerCase();
   if (!combined) return false;
-  return BLOCKED_KEYWORDS.some((kw) => combined.includes(kw));
+  return BLOCKED_KEYWORDS.some((kw) => {
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(combined);
+  });
 }
 
 const INDIAN_PHONE_RE = /^(?:[6-9]\d{9}|91[6-9]\d{9})$/;
@@ -133,21 +136,33 @@ export function istLocalToUtcIso(local: string): string {
 const MIN_NEEDED_BY_MS = 15 * 60 * 1000;
 const MAX_NEEDED_BY_MS = 30 * 24 * 60 * 60 * 1000;
 
+const emptyToUndefined = (v: unknown) =>
+  typeof v === 'string' && v.trim() === '' ? undefined : v;
+
 export const CreateRequestSchema = z
   .object({
     idempotencyKey: z.string().uuid(),
-    website: z.string().max(0).optional(),
-    partNumber: z
-      .string()
-      .trim()
-      .min(1)
-      .max(60)
-      .regex(/^[A-Za-z0-9 ./-]+$/, 'Invalid part number characters')
-      .optional(),
-    manufacturer: z.string().trim().max(60).optional(),
+    website: z.preprocess(emptyToUndefined, z.string().max(0).optional()),
+    partNumber: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(60)
+        .regex(/^[A-Za-z0-9 ./-]+$/, 'Invalid part number characters')
+        .optional(),
+    ),
+    manufacturer: z.preprocess(
+      emptyToUndefined,
+      z.string().trim().max(60).optional(),
+    ),
     partText: z.string().trim().min(3).max(300),
     category: z.enum(CATEGORIES),
-    photoPath: z.string().startsWith('pending/').optional(),
+    photoPath: z.preprocess(
+      emptyToUndefined,
+      z.string().startsWith('pending/').optional(),
+    ),
     quantity: z.coerce.number().int().min(1).max(10000),
     neededByLocal: z
       .string()
@@ -172,7 +187,10 @@ export const CreateRequestSchema = z
         return iso;
       }),
     urgency: z.enum(['now', 'today', 'this_week']),
-    baselineMinutes: z.coerce.number().int().min(0).max(10080).optional(),
+    baselineMinutes: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(0).max(10080).optional(),
+    ),
     plantName: z.string().trim().min(2).max(120),
     contactName: z.string().trim().min(2).max(80),
     phone: z
@@ -182,7 +200,10 @@ export const CreateRequestSchema = z
         message: 'Enter a valid 10-digit Indian mobile number',
       }),
     area: z.string().trim().min(2).max(80),
-    machineRef: z.string().trim().max(80).optional(),
+    machineRef: z.preprocess(
+      emptyToUndefined,
+      z.string().trim().max(80).optional(),
+    ),
     consent: z.literal(true),
   })
   .superRefine((data, ctx) => {
@@ -209,6 +230,7 @@ const uploadBase = {
 export const SignUploadSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('request'),
+    idempotencyKey: z.string().uuid().optional(),
     ...uploadBase,
   }),
   z.object({
@@ -378,6 +400,7 @@ export type BuyerOfferCard = {
   deliveryMode: DeliveryMode;
   distanceBucket: DistanceBucket;
   photoUrl: string;
+  exactPartMatch?: boolean;
 };
 
 export type BuyerTimelineItem = {
@@ -439,6 +462,7 @@ export type SupplierOfferView = {
     deliveryMode?: DeliveryMode;
     readyBy?: string;
     photoUrl?: string;
+    photoPath?: string;
     notes?: string;
   };
 };
@@ -478,6 +502,7 @@ export type OpsOfferRow = {
   requestedAt: string;
   respondedAt?: string;
   expiresAt: string;
+  exactPartMatch?: boolean;
 };
 
 export type OpsTimelineItem = {
@@ -587,4 +612,32 @@ export type MetricsSummary = {
   };
   rows: MetricsSummaryRow[];
   suppliers: MetricsSupplierRow[];
+};
+
+export const CreateSupplierSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  type: z.enum(['dealer', 'repair_shop', 'factory']),
+  contactName: z.string().trim().max(80).optional(),
+  phone: z
+    .string()
+    .transform(normalizeIndianPhone)
+    .refine((v) => INDIAN_PHONE_RE.test(v), {
+      message: 'Enter a valid 10-digit Indian mobile number',
+    }),
+  area: z.string().trim().min(2).max(80),
+  address: z.string().trim().max(240).optional(),
+  gstNumber: z.string().trim().max(20).optional(),
+  categories: z.array(z.enum(CATEGORIES)).min(1),
+  brands: z.array(z.string().trim().min(1).max(60)).default([]),
+  verificationNote: z.string().trim().max(300).optional(),
+  isSample: z.boolean().default(false),
+});
+
+export type CreateSupplierInput = z.infer<typeof CreateSupplierSchema>;
+
+export type OpsQueueFilters = {
+  statusGroup?: 'open' | 'needs_action' | 'closed' | 'all';
+  urgency?: Urgency | 'all';
+  includeSample?: boolean;
+  search?: string;
 };

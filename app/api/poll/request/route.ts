@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   }
 
   const tokenHash = hashToken(token);
-  const allowed = await hitRateLimit(`poll:${tokenHash}`, 12, 60);
+  const allowed = await hitRateLimit(`poll:${tokenHash}`, 30, 60);
   if (!allowed) {
     return NextResponse.json(
       fail('rate_limited', 'Too many requests. Please wait.'),

@@ -125,22 +125,6 @@ export type Database = {
           },
         ]
       }
-      gkiyguk: {
-        Row: {
-          created_at: string
-          id: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: number
-        }
-        Update: {
-          created_at?: string
-          id?: number
-        }
-        Relationships: []
-      }
       offers: {
         Row: {
           amended_count: number
@@ -158,6 +142,7 @@ export type Database = {
           request_id: string
           requested_at: string
           responded_at: string | null
+          round: number
           source: string
           status: Database["public"]["Enums"]["offer_status"]
           supplier_id: string
@@ -182,6 +167,7 @@ export type Database = {
           request_id: string
           requested_at?: string
           responded_at?: string | null
+          round?: number
           source?: string
           status?: Database["public"]["Enums"]["offer_status"]
           supplier_id: string
@@ -205,6 +191,7 @@ export type Database = {
           request_id?: string
           requested_at?: string
           responded_at?: string | null
+          round?: number
           source?: string
           status?: Database["public"]["Enums"]["offer_status"]
           supplier_id?: string
@@ -294,6 +281,7 @@ export type Database = {
           ready_at: string | null
           received_at: string | null
           ref: string
+          round: number
           status: Database["public"]["Enums"]["request_status"]
           token_hash: string
           token_revoked_at: string | null
@@ -327,6 +315,7 @@ export type Database = {
           ready_at?: string | null
           received_at?: string | null
           ref?: string
+          round?: number
           status?: Database["public"]["Enums"]["request_status"]
           token_hash: string
           token_revoked_at?: string | null
@@ -359,6 +348,7 @@ export type Database = {
           ready_at?: string | null
           received_at?: string | null
           ref?: string
+          round?: number
           status?: Database["public"]["Enums"]["request_status"]
           token_hash?: string
           token_revoked_at?: string | null
@@ -384,11 +374,13 @@ export type Database = {
       }
       suppliers: {
         Row: {
+          address: string | null
           area: string
           brands: string[]
           categories: string[]
           contact_name: string | null
           created_at: string
+          gst_number: string | null
           id: string
           is_sample: boolean
           name: string
@@ -399,11 +391,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           area: string
           brands?: string[]
           categories?: string[]
           contact_name?: string | null
           created_at?: string
+          gst_number?: string | null
           id?: string
           is_sample?: boolean
           name: string
@@ -413,11 +407,13 @@ export type Database = {
           verified_at?: string | null
         }
         Update: {
+          address?: string | null
           area?: string
           brands?: string[]
           categories?: string[]
           contact_name?: string | null
           created_at?: string
+          gst_number?: string | null
           id?: string
           is_sample?: boolean
           name?: string
@@ -430,7 +426,15 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      supplier_stats: {
+        Row: {
+          avg_response_min: number | null
+          confirmed: number | null
+          offers_sent: number | null
+          supplier_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       accept_offer: {

@@ -2,7 +2,6 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { unstable_rethrow } from 'next/navigation';
 import type { Result } from '@/lib/contracts';
-import { fail } from '@/server/errors';
 import { log } from '@/server/log';
 
 export async function guarded<T>(
@@ -33,6 +32,11 @@ export async function guarded<T>(
       code: 'internal',
       ms: Date.now() - start,
     });
-    return fail('internal', 'Something went wrong');
+    return {
+      ok: false,
+      code: 'internal',
+      message: 'Something went wrong',
+      ref: reqId,
+    };
   }
 }

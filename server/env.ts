@@ -11,8 +11,22 @@ const schema = z.object({
   DATA_SOURCE: z.enum(['mock', 'supabase']).default('supabase'),
 });
 
-export const env = schema.parse(process.env);
+export type ServerEnv = z.infer<typeof schema>;
 
-if (env.DATA_SOURCE === 'mock' && process.env.NODE_ENV === 'production') {
-  throw new Error('DATA_SOURCE=mock is not allowed in production');
+let cached: ServerEnv | null = null;
+
+export function getEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = schema.parse(process.env);
+  if (parsed.DATA_SOURCE === 'mock' && process.env.NODE_ENV === 'production') {
+    throw new Error('DATA_SOURCE=mock is not allowed in production');
+  }
+  cached = parsed;
+  return parsed;
 }
+
+export const env: ServerEnv = new Proxy({} as ServerEnv, {
+  get(_target, prop) {
+    return getEnv()[prop as keyof ServerEnv];
+  },
+});

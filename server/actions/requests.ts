@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import {
   AcceptOfferSchema,
   CreateRequestSchema,
@@ -9,6 +9,7 @@ import {
   MarkOutcomeSchema,
   TOKEN_RE,
   type AcceptOfferInput,
+  type CatalogPartHit,
   type CreateRequestInput,
   type MarkOutcomeInput,
   type RequestStatus,
@@ -16,8 +17,9 @@ import {
 } from '@/lib/contracts';
 import { guarded } from '@/server/actions/_wrap';
 import { env } from '@/server/env';
-import { fail, zodFail } from '@/server/errors';
+import { fail, ok, zodFail } from '@/server/errors';
 import { hashIp, hitRateLimit } from '@/server/rate-limit';
+import { searchCatalogParts } from '@/server/services/catalog';
 import {
   acceptOffer,
   cancelRequest,
@@ -54,12 +56,13 @@ export async function createRequestAction(
     if (
       hasBlockedKeyword(
         parsed.data.partText,
+        parsed.data.partNumber,
         parsed.data.manufacturer,
         parsed.data.machineRef,
       )
     ) {
       return fail(
-        'validation',
+        'blocked_category',
         'We cannot help with safety-critical parts in this demo. Please contact your usual supplier or call us.',
       );
     }
@@ -96,7 +99,7 @@ export async function createRequestAction(
       return res;
     }
 
-    redirect(`/r/${res.data.token}?new=1`);
+    redirect(`/r/${res.data.token}?new=1`, RedirectType.replace);
   });
 }
 
@@ -157,5 +160,28 @@ export async function cancelRequestAction(
     if (blocked) return blocked;
 
     return cancelRequest(token);
+  });
+}
+
+export async function searchCatalogAction(
+  query: string,
+): Promise<Result<CatalogPartHit[]>> {
+  return guarded('searchCatalog', async () => {
+    const q = query.trim();
+    if (q.length < 2) {
+      return ok([]);
+    }
+
+    const headerList = await headers();
+    const forwarded = headerList.get('x-forwarded-for');
+    const ip = forwarded?.split(',')[0]?.trim() || '127.0.0.1';
+    const ipHash = hashIp(ip);
+
+    const allowed = await hitRateLimit(`cat:${ipHash}`, 60, 60);
+    if (!allowed) {
+      return fail('rate_limited', 'Too many searches. Please wait.');
+    }
+
+    return searchCatalogParts(q);
   });
 }

@@ -3,12 +3,16 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import type { Result } from '@/lib/contracts';
 
-export async function requireOperator() {
+export async function requireOperator(nextPath?: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || claims?.app_metadata?.role !== 'operator') {
-    redirect('/ops/login');
+    const target =
+      nextPath && nextPath.startsWith('/ops') && nextPath !== '/ops'
+        ? `/ops/login?next=${encodeURIComponent(nextPath)}`
+        : '/ops/login';
+    redirect(target);
   }
   return {
     supabase,

@@ -10,8 +10,9 @@ import {
   type Result,
 } from '@/lib/contracts';
 import { formatTimelineLabel } from '@/lib/labels';
+import { isExactPartMatch } from '@/lib/part-number';
 import { admin } from '@/server/db/admin';
-import { fail, ok } from '@/server/errors';
+import { fail, mapDbError, ok } from '@/server/errors';
 import { hashToken } from '@/server/tokens';
 import { signPhotoUrls } from '@/server/views/_photos';
 
@@ -83,7 +84,10 @@ export async function getBuyerRequestView(
     .is('token_revoked_at', null)
     .maybeSingle();
 
-  if (reqErr || !reqRow) {
+  if (reqErr) {
+    return mapDbError(reqErr);
+  }
+  if (!reqRow) {
     return fail('not_found', 'This link is not valid');
   }
 
@@ -107,16 +111,27 @@ export async function getBuyerRequestView(
   const safeOffers = offerRows ?? [];
   const safeEvents = eventRows ?? [];
 
+  const sortedOffers = [...safeOffers].sort((a, b) => {
+    const rb = (a.ready_by ?? '').localeCompare(b.ready_by ?? '');
+    if (rb !== 0) return rb;
+    return Number(a.unit_price_inr ?? 0) - Number(b.unit_price_inr ?? 0);
+  });
+
+  const visibleOffers =
+    reqRow.status === 'SOURCING'
+      ? sortedOffers.filter((o) => o.status !== 'not_selected')
+      : sortedOffers;
+
   const photoUrls = await signPhotoUrls([
     reqRow.photo_path,
-    ...safeOffers.map((o) => o.photo_path),
+    ...visibleOffers.map((o) => o.photo_path),
   ]);
 
   const supplierNameByOfferId = new Map<string, string>();
   const offerCards: BuyerOfferCard[] = [];
   let acceptedOffer: BuyerRequestView['acceptedOffer'];
 
-  for (const o of safeOffers) {
+  for (const o of visibleOffers) {
     const supplier = Array.isArray(o.supplier) ? o.supplier[0] : o.supplier;
     if (supplier?.name) {
       supplierNameByOfferId.set(o.id, supplier.name);
@@ -132,6 +147,11 @@ export async function getBuyerRequestView(
       ? `${typeLabel}, ${supplier.area}`
       : typeLabel;
 
+    const exactPartMatch = isExactPartMatch(
+      reqRow.part_number,
+      o.part_number_confirmed,
+    );
+
     offerCards.push({
       id: o.id,
       status: o.status as BuyerOfferCard['status'],
@@ -144,6 +164,7 @@ export async function getBuyerRequestView(
       deliveryMode: o.delivery_mode ?? 'pickup',
       distanceBucket: (o.distance_bucket as DistanceBucket) || 'unknown',
       photoUrl: o.photo_path ? (photoUrls.get(o.photo_path) ?? '') : '',
+      ...(exactPartMatch !== undefined ? { exactPartMatch } : {}),
     });
 
     if (
@@ -185,11 +206,14 @@ export async function getBuyerRequestView(
     .update(
       JSON.stringify({
         updatedAt: reqRow.updated_at,
-        offers: safeOffers.map((o) => ({
+        offers: visibleOffers.map((o) => ({
           id: o.id,
           status: o.status,
           respondedAt: o.responded_at,
           amendedCount: o.amended_count,
+          distanceBucket: o.distance_bucket,
+          unitPriceInr: o.unit_price_inr,
+          readyBy: o.ready_by,
         })),
         eventCount: safeEvents.length,
       }),

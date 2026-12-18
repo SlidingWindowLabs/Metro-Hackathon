@@ -7,6 +7,7 @@ import {
   type Result,
 } from '@/lib/contracts';
 import type { Json } from '@/lib/database.types';
+import { getAllowedNextForOperator } from '@/lib/states';
 import { admin } from '@/server/db/admin';
 import { fail, mapDbError, ok } from '@/server/errors';
 import { hashToken, newToken } from '@/server/tokens';
@@ -158,6 +159,23 @@ export async function setRequestStatus(
   requestId: string,
   toStatus: RequestStatus,
 ): Promise<Result<{ status: RequestStatus }>> {
+  const { data: current, error: curErr } = await admin
+    .from('requests')
+    .select('status, accepted_offer_id')
+    .eq('id', requestId)
+    .maybeSingle();
+
+  if (curErr) return mapDbError(curErr);
+  if (!current) return fail('not_found', 'Request not found');
+
+  const allowed = getAllowedNextForOperator(
+    current.status,
+    Boolean(current.accepted_offer_id),
+  );
+  if (!allowed.includes(toStatus)) {
+    return fail('conflict', 'This transition is not allowed');
+  }
+
   if (toStatus === 'CANCELLED') {
     const { error } = await admin.rpc('cancel_request', {
       p_request_id: requestId,

@@ -371,6 +371,7 @@ describe('getSupplierOfferView', () => {
       deliveryMode: 'delivery',
       readyBy: '2099-01-01T10:00:00.000Z',
       photoUrl: 'https://cdn/off.jpg',
+      photoPath: 'offers/off-1/a.jpg',
       notes: 'In stock',
     });
   });

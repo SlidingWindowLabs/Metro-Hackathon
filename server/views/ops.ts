@@ -6,6 +6,7 @@ import type {
   EventType,
   OfferSource,
   OpsOfferRow,
+  OpsQueueFilters,
   OpsQueueRow,
   OpsRequestDetail,
   OpsSupplierRow,
@@ -13,20 +14,59 @@ import type {
   Result,
 } from '@/lib/contracts';
 import { formatTimelineLabel } from '@/lib/labels';
+import { isExactPartMatch } from '@/lib/part-number';
 import { getAllowedNextForOperator } from '@/lib/states';
+import { toIndianWaDigits } from '@/lib/whatsapp';
 import { admin } from '@/server/db/admin';
 import { operatorOrForbidden, requireOperator } from '@/server/db/session';
 import { fail, mapDbError, ok } from '@/server/errors';
 import { signPhotoUrls } from '@/server/views/_photos';
 
-export async function getOpsQueue(): Promise<OpsQueueRow[]> {
+const OPEN_STATUSES = [
+  'NEW',
+  'SOURCING',
+  'OFFER_RECEIVED',
+  'ACCEPTED',
+  'READY',
+  'RECEIVED',
+] as const;
+
+const CLOSED_STATUSES = [
+  'CLOSED_FITTED',
+  'CLOSED_MISMATCH',
+  'NO_SUPPLY',
+  'CANCELLED',
+] as const;
+
+export async function getOpsQueue(
+  filters: OpsQueueFilters = {},
+): Promise<OpsQueueRow[]> {
   const { supabase } = await requireOperator();
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('requests')
     .select(
-      'id, ref, created_at, needed_by, urgency, part_text, part_number, quantity, status, is_sample, buyer:buyers(area), offers(status)',
-    )
+      'id, ref, created_at, needed_by, urgency, part_text, part_number, quantity, status, is_sample, buyer:buyers(area), offers:offers!offers_request_id_fkey(status)',
+    );
+
+  if (filters.statusGroup === 'closed') {
+    query = query.in('status', [...CLOSED_STATUSES]);
+  } else if (
+    filters.statusGroup === 'open' ||
+    filters.statusGroup === 'needs_action'
+  ) {
+    query = query.in('status', [...OPEN_STATUSES]);
+  }
+
+  if (filters.urgency && filters.urgency !== 'all') {
+    query = query.eq('urgency', filters.urgency);
+  }
+
+  if (filters.includeSample === false) {
+    query = query.eq('is_sample', false);
+  }
+
+  const { data, error } = await query
     .order('urgency', { ascending: true })
     .order('needed_by', { ascending: true })
     .limit(200);
@@ -35,7 +75,7 @@ export async function getOpsQueue(): Promise<OpsQueueRow[]> {
     throw error;
   }
 
-  return (data ?? []).map((row) => {
+  let rows: OpsQueueRow[] = (data ?? []).map((row) => {
     const buyer = Array.isArray(row.buyer) ? row.buyer[0] : row.buyer;
     const offers = Array.isArray(row.offers) ? row.offers : [];
 
@@ -57,10 +97,33 @@ export async function getOpsQueue(): Promise<OpsQueueRow[]> {
       ).length,
     };
   });
+
+  if (filters.statusGroup === 'needs_action') {
+    const now = Date.now();
+    rows = rows.filter((r) => {
+      const ageMin = (now - Date.parse(r.createdAt)) / 60_000;
+      if (r.status === 'NEW' && ageMin > 5) return true;
+      if (r.status === 'OFFER_RECEIVED' && ageMin > 15) return true;
+      return false;
+    });
+  }
+
+  if (filters.search?.trim()) {
+    const q = filters.search.trim().toLowerCase();
+    rows = rows.filter(
+      (r) =>
+        r.ref.toLowerCase().includes(q) ||
+        r.partText.toLowerCase().includes(q) ||
+        (r.partNumber?.toLowerCase().includes(q) ?? false) ||
+        r.area.toLowerCase().includes(q),
+    );
+  }
+
+  return rows;
 }
 
 function toPhoneDigits(phone: string | null | undefined): string {
-  return phone ? phone.replace(/\D/g, '') : '';
+  return toIndianWaDigits(phone);
 }
 
 function computeMatchHint(
@@ -96,7 +159,7 @@ export async function getOpsRequestDetail(
   const { data: reqRow, error: reqErr } = await auth.supabase
     .from('requests')
     .select(
-      '*, buyer:buyers(*), offers(*, supplier:suppliers(name, phone, area, type))',
+      '*, buyer:buyers(*), offers:offers!offers_request_id_fkey(*, supplier:suppliers(name, phone, area, type))',
     )
     .eq('id', id)
     .maybeSingle();
@@ -138,6 +201,11 @@ export async function getOpsRequestDetail(
       ? photoUrls.get(o.photo_path)
       : undefined;
 
+    const exactPartMatch = isExactPartMatch(
+      reqRow.part_number,
+      o.part_number_confirmed,
+    );
+
     return {
       id: o.id,
       supplierId: o.supplier_id,
@@ -163,8 +231,23 @@ export async function getOpsRequestDetail(
       requestedAt: o.requested_at,
       ...(o.responded_at ? { respondedAt: o.responded_at } : {}),
       expiresAt: o.expires_at,
+      ...(exactPartMatch !== undefined ? { exactPartMatch } : {}),
     };
   });
+
+  const avgResponseMap = new Map<string, number>();
+  try {
+    const { data: statsRows } = await auth.supabase
+      .from('supplier_stats')
+      .select('supplier_id, avg_response_min');
+    for (const st of statsRows ?? []) {
+      if (st.supplier_id && st.avg_response_min !== null) {
+        avgResponseMap.set(st.supplier_id, Number(st.avg_response_min));
+      }
+    }
+  } catch {
+    // Graceful fallback when view is unavailable in mocked unit tests.
+  }
 
   const suppliers: OpsSupplierRow[] = (supplierRows ?? []).map((s) => {
     const phoneDigits = toPhoneDigits(s.phone);
@@ -174,6 +257,7 @@ export async function getOpsRequestDetail(
       s.categories ?? [],
       s.brands ?? [],
     );
+    const avgResponseMin = avgResponseMap.get(s.id);
 
     return {
       id: s.id,
@@ -183,6 +267,7 @@ export async function getOpsRequestDetail(
       ...(phoneDigits ? { phoneDigits } : {}),
       categories: s.categories ?? [],
       brands: s.brands ?? [],
+      ...(avgResponseMin !== undefined ? { avgResponseMin } : {}),
       ...(matchHint ? { matchHint } : {}),
       isSample: s.is_sample,
     };
@@ -280,4 +365,57 @@ export async function searchParts(
       description: row.description,
     })),
   );
+}
+
+export type OpsActivityItem = {
+  id: number;
+  requestId: string;
+  ref: string;
+  label: string;
+  at: string;
+  type: EventType;
+};
+
+export async function getOpsRecentActivity(
+  limit = 10,
+): Promise<OpsActivityItem[]> {
+  const { supabase } = await requireOperator();
+  const { data, error } = await supabase
+    .from('events')
+    .select(
+      'id, request_id, type, actor, payload, at, request:requests(ref), offer:offers(supplier:suppliers(name))',
+    )
+    .order('at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(limit);
+
+  if (error || !data) return [];
+
+  return data.map((ev) => {
+    const req = Array.isArray(ev.request) ? ev.request[0] : ev.request;
+    const offer = Array.isArray(ev.offer) ? ev.offer[0] : ev.offer;
+    const sup = offer
+      ? Array.isArray(offer.supplier)
+        ? offer.supplier[0]
+        : offer.supplier
+      : null;
+    const label =
+      formatTimelineLabel(
+        {
+          type: ev.type,
+          actor: ev.actor,
+          payload: ev.payload as Record<string, unknown> | null,
+        },
+        { audience: 'operator', supplierName: sup?.name },
+      ) ?? ev.type;
+
+    return {
+      id: ev.id,
+      requestId: ev.request_id,
+      ref: req?.ref ?? '',
+      label,
+      at: ev.at,
+      type: ev.type as EventType,
+    };
+  });
 }

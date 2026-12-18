@@ -8,6 +8,10 @@ import {
   type OfferResponseInput,
   type Result,
 } from '@/lib/contracts';
+import {
+  buildSupplierRequestMessage,
+  waLink,
+} from '@/lib/whatsapp';
 import { admin } from '@/server/db/admin';
 import { env } from '@/server/env';
 import { fail, mapDbError, ok } from '@/server/errors';
@@ -43,9 +47,7 @@ function buildSupplierWaUrl(
     supplierUrl: string;
   },
 ): string {
-  const phoneDigits = phone.replace(/\D/g, '');
-  const msg = `Urgent part needed near ${params.area}: ${params.partLabel}, quantity ${params.quantity}, needed by ${params.neededBy}. Please reply on this link with stock, price and a photo of the item: ${params.supplierUrl}`;
-  return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`;
+  return waLink(phone, buildSupplierRequestMessage(params));
 }
 
 export async function createOffers(
@@ -134,7 +136,7 @@ export async function submitOfferResponse(
   const hash = hashToken(token);
   const { data: offer, error: offerErr } = await admin
     .from('offers')
-    .select('id')
+    .select('id, photo_path')
     .eq('token_hash', hash)
     .is('token_revoked_at', null)
     .maybeSingle();
@@ -142,7 +144,7 @@ export async function submitOfferResponse(
   if (offerErr) return mapDbError(offerErr);
   if (!offer) return fail('not_found', 'This link is not valid');
 
-  if (input.decision === 'have') {
+  if (input.decision === 'have' && offer.photo_path !== input.photoPath) {
     const valid = await verifyUploaded(
       input.photoPath,
       `offers/${offer.id}/`,
