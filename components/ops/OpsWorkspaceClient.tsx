@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
-import { SampleBadge } from '@/components/common/DemoBanner';
+
 import { OfferStatusChip, StatusChip } from '@/components/common/StatusChip';
 import { OpsShell } from '@/components/common/OpsShell';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
@@ -293,7 +293,7 @@ export function OpsWorkspaceClient({
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/ops"
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-9 items-center gap-1 border border-hairline bg-raised px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Queue</span>
@@ -304,10 +304,10 @@ export function OpsWorkspaceClient({
             <div data-testid="detail-status">
               <StatusChip status={detail.status} audience="operator" />
             </div>
-            {detail.isSample ? <SampleBadge /> : null}
+            {detail.isSample }
           </div>
 
-          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 border border-hairline bg-raised px-3 text-xs font-semibold text-slate-700">
             <input
               type="checkbox"
               checked={detail.isSample}
@@ -321,7 +321,7 @@ export function OpsWorkspaceClient({
                   router.refresh();
                 })
               }
-              className="h-4 w-4 accent-[#1D4ED8]"
+              className="h-4 w-4 accent-brand"
             />
             <span>Mark as simulated</span>
           </label>
@@ -330,7 +330,7 @@ export function OpsWorkspaceClient({
         {toast ? (
           <div
             role="status"
-            className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-900"
+            className="border border-hairline bg-selected px-4 py-2.5 text-xs font-semibold text-blue-900"
           >
             {toast}
           </div>
@@ -339,14 +339,14 @@ export function OpsWorkspaceClient({
         {errorMsg ? (
           <div
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
           >
             {errorMsg}
           </div>
         ) : null}
 
         {isClosed ? (
-          <div className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700">
+          <div className="rounded-lg border border-slate-300 bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700">
             This request is closed. Workspace is read-only except notes.
           </div>
         ) : null}
@@ -354,7 +354,7 @@ export function OpsWorkspaceClient({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Left Column: Request & Buyer */}
           <section className="space-y-4 lg:col-span-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="rounded-xl border border-hairline bg-raised p-4 shadow-xs">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Request
               </h2>
@@ -373,7 +373,7 @@ export function OpsWorkspaceClient({
                   alt={detail.part.text}
                   width={240}
                   height={160}
-                  className="mt-3 max-h-44 w-full rounded-xl border border-slate-200 object-cover"
+                  className="mt-3 max-h-44 w-full border border-hairline object-cover"
                 />
               ) : null}
 
@@ -415,7 +415,7 @@ export function OpsWorkspaceClient({
               </a>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
+            <div className="rounded-xl border border-hairline bg-raised p-4 shadow-xs space-y-2.5">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Buyer link
               </h2>
@@ -437,7 +437,7 @@ export function OpsWorkspaceClient({
                 </button>
               </div>
               {reissuedBuyerUrl ? (
-                <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs">
+                <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs">
                   <div className="font-semibold text-blue-950">
                     New buyer link (shown once):
                   </div>
@@ -453,7 +453,7 @@ export function OpsWorkspaceClient({
           {/* Center Column: Sourcing & Offers */}
           <section className="space-y-4 lg:col-span-6">
             {!isClosed ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="rounded-xl border border-hairline bg-raised p-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-slate-900">
                     Suppliers (pick up to 5)
@@ -461,7 +461,7 @@ export function OpsWorkspaceClient({
                   <button
                     type="button"
                     onClick={suggestTop5}
-                    className="text-xs font-semibold text-[#1D4ED8] hover:underline"
+                    className="text-xs font-semibold text-link hover:underline"
                   >
                     Suggest top 5
                   </button>
@@ -473,10 +473,10 @@ export function OpsWorkspaceClient({
                   onChange={(e) => setSupSearch(e.target.value)}
                   data-testid="detail-supplier-search"
                   placeholder="Search supplier, area, category or brand"
-                  className="mt-2.5 min-h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm"
+                  className="mt-2.5 min-h-10 w-full border border-hairline bg-panel px-3 text-sm"
                 />
 
-                <ul className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+                <ul className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto border border-hairline">
                   {filteredSuppliers.map((s) => {
                     const alreadySent = existingOfferSupplierIds.has(s.id);
                     const checked = selectedSups.includes(s.id);
@@ -494,12 +494,12 @@ export function OpsWorkspaceClient({
                               checked={checked}
                               data-testid="detail-supplier-option"
                               onChange={() => toggleSupplier(s.id)}
-                              className="h-4 w-4 accent-[#1D4ED8]"
+                              className="h-4 w-4 accent-brand"
                             />
                             <div>
                               <div className="font-semibold text-slate-900">
                                 {s.name}{' '}
-                                {s.isSample ? <SampleBadge /> : null}
+                                {s.isSample}
                               </div>
                               <div className="text-xs text-slate-500">
                                 {s.area} · {s.type.replace('_', ' ')}
@@ -510,7 +510,7 @@ export function OpsWorkspaceClient({
                             </div>
                           </div>
                           {s.matchHint ? (
-                            <span className="rounded-full bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#1D4ED8]">
+                            <span className="rounded-full bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-link">
                               {s.matchHint}
                             </span>
                           ) : null}
@@ -525,7 +525,7 @@ export function OpsWorkspaceClient({
                   disabled={isPending || selectedSups.length === 0}
                   data-testid="detail-create-links"
                   onClick={handleCreateLinks}
-                  className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-[#1D4ED8] px-4 text-sm font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50"
+                  className="mt-3 flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
                 >
                   Create links ({selectedSups.length})
                 </button>
@@ -533,7 +533,7 @@ export function OpsWorkspaceClient({
             ) : null}
 
             {createdLinks.length > 0 ? (
-              <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+              <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-xs font-semibold text-amber-950">
                   {STRINGS.ops.linksOnce}
                 </p>
@@ -549,7 +549,7 @@ export function OpsWorkspaceClient({
                     <div
                       key={lnk.offerId}
                       data-testid="detail-link-card"
-                      className="space-y-2 rounded-xl border border-amber-200 bg-white p-3"
+                      className="space-y-2 rounded-lg border border-hairline bg-raised p-3"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-bold text-slate-900">
@@ -604,7 +604,7 @@ export function OpsWorkspaceClient({
             ) : null}
 
             {/* Offers Table */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="rounded-xl border border-hairline bg-raised p-4 shadow-xs">
               <h2 className="text-sm font-bold text-slate-900">
                 Offers ({detail.offers.length})
               </h2>
@@ -618,7 +618,7 @@ export function OpsWorkspaceClient({
                     <div
                       key={o.id}
                       data-testid="detail-offer-row"
-                      className="rounded-xl border border-slate-200 p-3 text-sm"
+                      className="border border-hairline p-3 text-sm"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -769,7 +769,7 @@ export function OpsWorkspaceClient({
 
           {/* Right Column: Timeline, Status & Checks */}
           <section className="space-y-4 lg:col-span-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+            <div className="rounded-xl border border-hairline bg-raised p-4 shadow-xs space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Status & Actions
               </h2>
@@ -783,7 +783,7 @@ export function OpsWorkspaceClient({
                     handleStatusApply(e.target.value as RequestStatus);
                   }
                 }}
-                className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800"
+                className="min-h-10 w-full border border-hairline bg-raised px-3 text-xs font-semibold text-slate-800"
               >
                 <option value="">Set status...</option>
                 {detail.allowedNext.map((st) => (
@@ -794,7 +794,7 @@ export function OpsWorkspaceClient({
               </select>
 
               {(detail.status === 'READY' || detail.status === 'RECEIVED') ? (
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="space-y-2 rounded-lg border border-hairline bg-panel p-3">
                   <div className="text-xs font-bold text-slate-800">
                     Physical check on pickup
                   </div>
@@ -866,7 +866,7 @@ export function OpsWorkspaceClient({
               ) : null}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="rounded-xl border border-hairline bg-raised p-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Timeline
@@ -998,7 +998,7 @@ export function OpsWorkspaceClient({
         ref={manualDialogRef}
         aria-labelledby="manual-offer-title"
         onClose={() => setManualOfferTarget(null)}
-        className="m-auto w-[min(94vw,30rem)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
+        className="m-auto w-[min(94vw,30rem)] border border-hairline bg-raised p-6 text-slate-900 shadow-2xl"
       >
         <h1 id="manual-offer-title" className="text-lg font-bold">
           Manual offer · {manualOfferTarget?.supplierName}
@@ -1153,7 +1153,7 @@ export function OpsWorkspaceClient({
             <button
               type="submit"
               disabled={isPending || mPhoto.busy || !mPhoto.path}
-              className="min-h-10 rounded-lg bg-[#1D4ED8] px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className="min-h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
               Save offer
             </button>

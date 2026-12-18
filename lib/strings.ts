@@ -3,6 +3,7 @@ export const STRINGS = {
     brand: 'Missing Spare Part',
     opsBrand: 'Missing Part Ops',
     sample: 'SAMPLE',
+    demoBanner: 'Demo environment — use fictional contact details only.',
     tryAgain: 'Try again',
     refresh: 'Refresh',
     copyLink: 'Copy link',

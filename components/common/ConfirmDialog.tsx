@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
+import { Button } from '@/components/ui/button';
 
 export function ConfirmDialog({
   open,
@@ -40,11 +41,6 @@ export function ConfirmDialog({
     }
   }, [open]);
 
-  const confirmCls =
-    tone === 'danger'
-      ? 'bg-[#B91C1C] hover:bg-red-800 text-white'
-      : 'bg-[#1D4ED8] hover:bg-[#1E40AF] text-white';
-
   return (
     <dialog
       ref={dialogRef}
@@ -53,32 +49,32 @@ export function ConfirmDialog({
         if (dialogRef.current) dialogRef.current.returnValue = '';
         onCancel();
       }}
-      className="m-auto w-[min(92vw,26rem)] rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl"
+      className="m-auto w-[min(92vw,28rem)] rounded-xl border border-hairline bg-raised p-6 text-ink shadow-md"
     >
-      <h1 id={titleId} className="text-lg font-bold text-slate-900">
+      <h1 id={titleId} className="font-display text-lg font-bold text-ink">
         {title}
       </h1>
-      {body ? <p className="mt-2 text-sm text-slate-600">{body}</p> : null}
+      {body ? <p className="mt-2 text-sm text-muted-foreground">{body}</p> : null}
       {children ? <div className="mt-3">{children}</div> : null}
       <div className="mt-6 flex flex-wrap justify-end gap-2.5">
-        <button
+        <Button
           type="button"
+          variant="outline"
           autoFocus
           disabled={pending}
           onClick={onCancel}
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           {cancelLabel}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant={tone === 'danger' ? 'destructive' : 'default'}
           disabled={pending}
           data-testid={confirmTestId}
           onClick={onConfirm}
-          className={`min-h-11 rounded-lg px-4 text-sm font-semibold disabled:opacity-50 ${confirmCls}`}
         >
           {pending ? 'Working...' : confirmLabel}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

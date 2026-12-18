@@ -6,16 +6,19 @@ import {
   AcceptOfferSchema,
   CreateRequestSchema,
   hasBlockedKeyword,
+  LookupRequestSchema,
   MarkOutcomeSchema,
   TOKEN_RE,
   type AcceptOfferInput,
   type CatalogPartHit,
   type CreateRequestInput,
+  type LookupRequestInput,
   type MarkOutcomeInput,
   type RequestStatus,
   type Result,
 } from '@/lib/contracts';
 import { guarded } from '@/server/actions/_wrap';
+import { admin } from '@/server/db/admin';
 import { env } from '@/server/env';
 import { fail, ok, zodFail } from '@/server/errors';
 import { hashIp, hitRateLimit } from '@/server/rate-limit';
@@ -26,7 +29,7 @@ import {
   createRequest,
   markOutcome,
 } from '@/server/services/requests';
-import { hashToken } from '@/server/tokens';
+import { hashToken, newToken } from '@/server/tokens';
 import { verifyUploaded } from '@/server/uploads';
 
 export async function createRequestAction(
@@ -183,5 +186,69 @@ export async function searchCatalogAction(
     }
 
     return searchCatalogParts(q);
+  });
+}
+
+export async function lookupBuyerRequestAction(
+  input: LookupRequestInput,
+): Promise<Result<{ redirectUrl: string }>> {
+  return guarded('lookupBuyerRequest', async () => {
+    const headerList = await headers();
+    const forwarded = headerList.get('x-forwarded-for');
+    const ip = forwarded?.split(',')[0]?.trim() || '127.0.0.1';
+    const ipHash = hashIp(ip);
+
+    const allowed = await hitRateLimit(`lookup:${ipHash}`, 12, 300);
+    if (!allowed) {
+      return fail(
+        'rate_limited',
+        'Too many lookup attempts. Please wait a few minutes.',
+      );
+    }
+
+    const parsed = LookupRequestSchema.safeParse(input);
+    if (!parsed.success) {
+      return zodFail(parsed.error.issues);
+    }
+
+    const normalizedRef = parsed.data.ref.toUpperCase();
+    const { data: req } = await admin
+      .from('requests')
+      .select('id, ref, buyer_id, token_revoked_at')
+      .eq('ref', normalizedRef)
+      .maybeSingle();
+
+    if (!req || req.token_revoked_at) {
+      return fail('not_found', 'No active request matched that reference and mobile number.');
+    }
+
+    const { data: buyer } = await admin
+      .from('buyers')
+      .select('phone')
+      .eq('id', req.buyer_id)
+      .maybeSingle();
+
+    if (!buyer || buyer.phone !== parsed.data.phone) {
+      return fail('not_found', 'No active request matched that reference and mobile number.');
+    }
+
+    const { token, hash } = newToken();
+    const { error: updErr } = await admin
+      .from('requests')
+      .update({ token_hash: hash })
+      .eq('id', req.id);
+
+    if (updErr) {
+      return fail('internal', 'Unable to open tracking link right now.');
+    }
+
+    await admin.from('events').insert({
+      request_id: req.id,
+      type: 'LINK_REISSUED',
+      actor: 'buyer',
+      payload: { label: 'Buyer recovered tracking link via lookup' },
+    });
+
+    return ok({ redirectUrl: `/r/${token}` });
   });
 }

@@ -1,8 +1,29 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Loader2 } from 'lucide-react';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   CATEGORIES,
   CreateRequestSchema,
@@ -41,14 +62,32 @@ function getPresetIst(kind: '2h' | '6pm' | 'tomorrow10am'): string {
   return `${ty}-${tm}-${td}T10:00`;
 }
 
-export function RequestForm() {
+export function RequestForm({
+  initialPrefill,
+}: {
+  initialPrefill?: {
+    partNumber?: string;
+    manufacturer?: string;
+    partText?: string;
+    category?: string;
+  };
+}) {
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [isPending, startTransition] = useTransition();
 
-  const [partNumber, setPartNumber] = useState('');
-  const [manufacturer, setManufacturer] = useState('');
-  const [partText, setPartText] = useState('');
-  const [category, setCategory] = useState<string>(CATEGORIES[0]);
+  const [partNumber, setPartNumber] = useState(
+    initialPrefill?.partNumber ?? '',
+  );
+  const [manufacturer, setManufacturer] = useState(
+    initialPrefill?.manufacturer ?? '',
+  );
+  const [partText, setPartText] = useState(initialPrefill?.partText ?? '');
+  const [category, setCategory] = useState<string>(
+    initialPrefill?.category &&
+      (CATEGORIES as readonly string[]).includes(initialPrefill.category)
+      ? initialPrefill.category
+      : CATEGORIES[0],
+  );
   const [photoState, setPhotoState] = useState<{
     path?: string;
     busy: boolean;
@@ -64,6 +103,7 @@ export function RequestForm() {
   const [area, setArea] = useState('');
   const [machineRef, setMachineRef] = useState('');
   const [consent, setConsent] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const [suggestions, setSuggestions] = useState<CatalogPartHit[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -75,7 +115,12 @@ export function RequestForm() {
 
   const formRef = useRef<HTMLFormElement>(null);
   const listboxId = useId();
-  const blockedLive = hasBlockedKeyword(partText, partNumber, manufacturer, machineRef);
+  const blockedLive = hasBlockedKeyword(
+    partText,
+    partNumber,
+    manufacturer,
+    machineRef,
+  );
 
   useEffect(() => {
     const q = partNumber.trim();
@@ -167,528 +212,538 @@ export function RequestForm() {
     });
   }
 
-  const inputCls =
-    'min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1D4ED8] focus:outline-none';
+  const urgencyOptions: { value: Urgency; label: string; testId: string }[] = [
+    { value: 'now', label: 'Now (1–2h)', testId: 'new-urgency-now' },
+    { value: 'today', label: 'Today', testId: 'new-urgency-today' },
+    { value: 'this_week', label: 'This week', testId: 'new-urgency-week' },
+  ];
 
   return (
-    <form
-      ref={formRef}
-      onSubmit={handleSubmit}
-      noValidate
-      className="animate-panel space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-    >
-      <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-          {STRINGS.newRequest.title}
-        </h1>
-        <p className="mt-1 text-xs text-slate-600">
-          Takes about 60 seconds. Fields marked * are required.
+    <div className="animate-panel space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-ink"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Home</span>
+          </Link>
+          <span className="text-line">/</span>
+          <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            {STRINGS.newRequest.title}
+          </h1>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Takes ~60s · Part number or photo required · * required
         </p>
       </div>
 
-      {Object.keys(fieldErrors).length > 0 ? (
-        <div
-          role="alert"
-          data-testid="new-error-summary"
-          className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900"
-        >
-          <p className="font-semibold">Please check the highlighted fields:</p>
-          <ul className="mt-1 list-disc pl-5 text-xs">
-            {Object.entries(fieldErrors).map(([k, v]) => (
-              <li key={k}>{v}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {blockedLive || bannerError?.code === 'blocked_category' ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-        >
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
-          <span>{STRINGS.newRequest.blocked}</span>
-        </div>
-      ) : bannerError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
-        >
-          {bannerError.message}
-        </div>
-      ) : null}
-
-      {/* Honeypot */}
-      <div className="visually-hidden" aria-hidden="true">
-        <label htmlFor="website">Website</label>
-        <input
-          id="website"
-          name="website"
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-        />
-      </div>
-
-      <fieldset className="space-y-4">
-        <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          1. Part details
-        </legend>
-
-        <div className="relative">
-          <label
-            htmlFor="partNumber"
-            className="block text-sm font-semibold text-slate-900"
+      <Card className="py-0">
+        <CardContent className="p-4 sm:p-5">
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-3"
           >
-            Part number
-          </label>
-          <input
-            id="partNumber"
-            name="partNumber"
-            type="text"
-            value={partNumber}
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            role="combobox"
-            aria-expanded={showSuggestions && suggestions.length > 0}
-            aria-controls={listboxId}
-            aria-describedby="partNumber-hint partNumber-err"
-            aria-invalid={Boolean(fieldErrors.partNumber)}
-            data-testid="new-part-number"
-            placeholder="e.g. 6205-2RS"
-            onChange={(e) => {
-              const val = e.target.value;
-              setPartNumber(val);
-              if (val.trim().length < 2) {
-                setSuggestions([]);
-              }
-              setShowSuggestions(true);
-            }}
-            onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
-            className={`${inputCls} mt-1.5 font-mono`}
-          />
-          <p id="partNumber-hint" className="mt-1 text-xs text-slate-500">
-            {STRINGS.newRequest.partNumberHint}
-          </p>
-          {fieldErrors.partNumber ? (
-            <p id="partNumber-err" className="mt-1 text-xs font-medium text-red-700">
-              {fieldErrors.partNumber}
-            </p>
-          ) : null}
-
-          {showSuggestions && suggestions.length > 0 ? (
-            <ul
-              id={listboxId}
-              role="listbox"
-              className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg"
-            >
-              {suggestions.map((hit) => (
-                <li key={hit.id} role="option" aria-selected={false}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      setPartNumber(hit.partNumber);
-                      setManufacturer(hit.manufacturer);
-                      setPartText(hit.description);
-                      if ((CATEGORIES as readonly string[]).includes(hit.category)) {
-                        setCategory(hit.category);
-                      }
-                      setShowSuggestions(false);
-                    }}
-                    className="flex w-full flex-col px-3.5 py-2.5 text-left hover:bg-blue-50"
-                  >
-                    <span className="font-mono text-sm font-bold text-slate-900">
-                      {hit.manufacturer} {hit.partNumber}
-                    </span>
-                    <span className="text-xs text-slate-600">
-                      {hit.description}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-
-        <div>
-          <label
-            htmlFor="manufacturer"
-            className="block text-sm font-semibold text-slate-900"
-          >
-            Brand (optional)
-          </label>
-          <input
-            id="manufacturer"
-            name="manufacturer"
-            type="text"
-            value={manufacturer}
-            onChange={(e) => setManufacturer(e.target.value)}
-            data-testid="new-brand"
-            placeholder="e.g. SKF, Festo, Schneider"
-            className={`${inputCls} mt-1.5`}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="partText"
-            className="block text-sm font-semibold text-slate-900"
-          >
-            What is it? *
-          </label>
-          <input
-            id="partText"
-            name="partText"
-            type="text"
-            required
-            value={partText}
-            onChange={(e) => setPartText(e.target.value)}
-            aria-describedby={fieldErrors.partText ? 'partText-err' : undefined}
-            aria-invalid={Boolean(fieldErrors.partText)}
-            data-testid="new-description"
-            placeholder="e.g. Deep groove ball bearing, motor side"
-            className={`${inputCls} mt-1.5`}
-          />
-          {fieldErrors.partText ? (
-            <p id="partText-err" className="mt-1 text-xs font-medium text-red-700">
-              {fieldErrors.partText}
-            </p>
-          ) : null}
-        </div>
-
-        <div>
-          <label
-            htmlFor="category"
-            className="block text-sm font-semibold text-slate-900"
-          >
-            Category *
-          </label>
-          <select
-            id="category"
-            name="category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            data-testid="new-category"
-            className={`${inputCls} mt-1.5`}
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <PhotoPicker
-          kind="request"
-          idempotencyKey={idempotencyKey}
-          label="Photo of the part or its label"
-          hint={STRINGS.newRequest.photoHint}
-          testId="new-photo-input"
-          removeTestId="new-photo-remove"
-          onStateChange={setPhotoState}
-        />
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="quantity"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Quantity *
-            </label>
-            <input
-              id="quantity"
-              name="quantity"
-              type="text"
-              inputMode="numeric"
-              required
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.quantity)}
-              data-testid="new-quantity"
-              className={`${inputCls} mt-1.5`}
-            />
-            {fieldErrors.quantity ? (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                {fieldErrors.quantity}
-              </p>
-            ) : null}
-          </div>
-
-          <div>
-            <label
-              htmlFor="neededByLocal"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Needed by (IST) *
-            </label>
-            <input
-              id="neededByLocal"
-              name="neededByLocal"
-              type="datetime-local"
-              required
-              value={neededByLocal}
-              onChange={(e) => setNeededByLocal(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.neededByLocal)}
-              data-testid="new-needed-by"
-              className={`${inputCls} mt-1.5`}
-            />
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {(
-                [
-                  ['2h', 'In 2 hours'],
-                  ['6pm', 'Today 6 pm'],
-                  ['tomorrow10am', 'Tomorrow 10 am'],
-                ] as const
-              ).map(([k, lbl]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setNeededByLocal(getPresetIst(k))}
-                  className="rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  {lbl}
-                </button>
-              ))}
+            {/* Honeypot */}
+            <div className="visually-hidden" aria-hidden="true">
+              <label htmlFor="website">Website</label>
+              <input
+                id="website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+              />
             </div>
-            {fieldErrors.neededByLocal ? (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                {fieldErrors.neededByLocal}
-              </p>
-            ) : null}
-          </div>
-        </div>
 
-        <fieldset>
-          <legend className="text-sm font-semibold text-slate-900">
-            How urgent? *
-          </legend>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {(
-              [
-                ['now', 'Now', 'new-urgency-now'],
-                ['today', 'Today', 'new-urgency-today'],
-                ['this_week', 'This week', 'new-urgency-week'],
-              ] as const
-            ).map(([val, lbl, tid]) => (
-              <label
-                key={val}
-                className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold ${
-                  urgency === val
-                    ? 'border-[#1D4ED8] bg-blue-50 text-[#1D4ED8]'
-                    : 'border-slate-300 bg-white text-slate-700'
-                }`}
+            {Object.keys(fieldErrors).length > 0 ? (
+              <Alert variant="destructive" data-testid="new-error-summary">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                <AlertDescription className="text-xs text-on-signal">
+                  <span className="font-semibold">
+                    Please check the highlighted fields:{' '}
+                  </span>
+                  {Object.values(fieldErrors).join(' · ')}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            {blockedLive || bannerError?.code === 'blocked_category' ? (
+              <Alert
+                variant="default"
+                className="border-amber-300 bg-amber-50 text-amber-950"
               >
-                <input
-                  type="radio"
-                  name="urgency"
-                  value={val}
-                  checked={urgency === val}
-                  onChange={() => setUrgency(val)}
-                  data-testid={tid}
-                  className="visually-hidden"
+                <AlertTriangle className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                <AlertDescription className="text-xs font-medium text-amber-950">
+                  {STRINGS.newRequest.blocked}
+                </AlertDescription>
+              </Alert>
+            ) : bannerError ? (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                <AlertDescription className="text-xs">
+                  {bannerError.message}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            <div className="grid gap-5 lg:grid-cols-[1.18fr_0.82fr]">
+              {/* Left Column: Part & Deadline */}
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-bold text-ink">
+                  Part and deadline
+                </legend>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="relative space-y-1">
+                    <Label htmlFor="partNumber">Part number</Label>
+                    <Input
+                      id="partNumber"
+                      name="partNumber"
+                      type="text"
+                      value={partNumber}
+                      autoCapitalize="characters"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      role="combobox"
+                      aria-expanded={showSuggestions && suggestions.length > 0}
+                      aria-controls={listboxId}
+                      aria-invalid={Boolean(fieldErrors.partNumber)}
+                      data-testid="new-part-number"
+                      placeholder="e.g. 6205-2RS"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPartNumber(val);
+                        if (val.trim().length < 2) setSuggestions([]);
+                        setShowSuggestions(true);
+                      }}
+                      onBlur={() =>
+                        setTimeout(() => setShowSuggestions(false), 180)
+                      }
+                      className="h-9 font-mono"
+                    />
+                    {fieldErrors.partNumber ? (
+                      <p className="text-xs font-medium text-danger-text">
+                        {fieldErrors.partNumber}
+                      </p>
+                    ) : null}
+
+                    {showSuggestions && suggestions.length > 0 ? (
+                      <ul
+                        id={listboxId}
+                        role="listbox"
+                        className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-line bg-raised shadow-md"
+                      >
+                        {suggestions.map((hit) => (
+                          <li key={hit.id} role="option" aria-selected={false}>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                setPartNumber(hit.partNumber);
+                                setManufacturer(hit.manufacturer);
+                                setPartText(hit.description);
+                                if (
+                                  (CATEGORIES as readonly string[]).includes(
+                                    hit.category,
+                                  )
+                                ) {
+                                  setCategory(hit.category);
+                                }
+                                setShowSuggestions(false);
+                              }}
+                              className="flex w-full flex-col px-3 py-2 text-left hover:bg-selected"
+                            >
+                              <span className="font-mono text-xs font-bold text-ink">
+                                {hit.manufacturer} {hit.partNumber}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {hit.description}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="manufacturer">Brand (optional)</Label>
+                    <Input
+                      id="manufacturer"
+                      name="manufacturer"
+                      type="text"
+                      value={manufacturer}
+                      onChange={(e) => setManufacturer(e.target.value)}
+                      data-testid="new-brand"
+                      placeholder="e.g. SKF, Festo, Schneider"
+                      className="h-9"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
+                  <div className="space-y-1">
+                    <Label htmlFor="partText">What is it? *</Label>
+                    <Input
+                      id="partText"
+                      name="partText"
+                      type="text"
+                      required
+                      value={partText}
+                      onChange={(e) => setPartText(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.partText)}
+                      data-testid="new-description"
+                      placeholder="e.g. Deep groove ball bearing, motor side"
+                      className="h-9"
+                    />
+                    {fieldErrors.partText ? (
+                      <p className="text-xs font-medium text-danger-text">
+                        {fieldErrors.partText}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="category">Category *</Label>
+                    <input type="hidden" name="category" value={category} />
+                    <Select
+                      value={category}
+                      onValueChange={(v) => {
+                        if (v) setCategory(v);
+                      }}
+                    >
+                      <SelectTrigger
+                        id="category"
+                        data-testid="new-category"
+                        className="h-9 w-full"
+                      >
+                        <SelectValue placeholder="Choose a category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORIES.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-[0.55fr_1.45fr]">
+                  <div className="space-y-1">
+                    <Label htmlFor="quantity">Quantity *</Label>
+                    <Input
+                      id="quantity"
+                      name="quantity"
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.quantity)}
+                      data-testid="new-quantity"
+                      className="h-9"
+                    />
+                    {fieldErrors.quantity ? (
+                      <p className="text-xs font-medium text-danger-text">
+                        {fieldErrors.quantity}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <Label htmlFor="neededByLocal">Needed by (IST) *</Label>
+                      <div className="flex gap-2 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setNeededByLocal(getPresetIst('2h'))}
+                          className="text-link hover:underline"
+                        >
+                          +2h
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNeededByLocal(getPresetIst('6pm'))}
+                          className="text-link hover:underline"
+                        >
+                          6pm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNeededByLocal(getPresetIst('tomorrow10am'))
+                          }
+                          className="text-link hover:underline"
+                        >
+                          Tom 10am
+                        </button>
+                      </div>
+                    </div>
+                    <Input
+                      id="neededByLocal"
+                      name="neededByLocal"
+                      type="datetime-local"
+                      required
+                      value={neededByLocal}
+                      onChange={(e) => setNeededByLocal(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.neededByLocal)}
+                      data-testid="new-needed-by"
+                      className="h-9 font-mono text-xs"
+                    />
+                    {fieldErrors.neededByLocal ? (
+                      <p className="text-xs font-medium text-danger-text">
+                        {fieldErrors.neededByLocal}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-[1.35fr_0.65fr]">
+                  <fieldset className="space-y-1">
+                    <legend className="text-sm font-semibold text-ink">
+                      How urgent? *
+                    </legend>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {urgencyOptions.map((opt) => (
+                        <label
+                          key={opt.value}
+                          className={`flex min-h-9 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors ${
+                            urgency === opt.value
+                              ? 'border-brand bg-selected text-brand'
+                              : 'border-line bg-raised text-muted-foreground hover:bg-hover'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="urgency"
+                            value={opt.value}
+                            checked={urgency === opt.value}
+                            onChange={() => setUrgency(opt.value)}
+                            data-testid={opt.testId}
+                            className="sr-only"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="baselineMinutes">Usual time (min)</Label>
+                    <Input
+                      id="baselineMinutes"
+                      name="baselineMinutes"
+                      type="text"
+                      inputMode="numeric"
+                      value={baselineMinutes}
+                      onChange={(e) => setBaselineMinutes(e.target.value)}
+                      data-testid="new-baseline"
+                      placeholder="e.g. 120"
+                      className="h-9"
+                    />
+                  </div>
+                </div>
+
+                <PhotoPicker
+                  kind="request"
+                  idempotencyKey={idempotencyKey}
+                  label="Photo of the part or its label"
+                  compact
+                  testId="new-photo-input"
+                  removeTestId="new-photo-remove"
+                  onStateChange={setPhotoState}
                 />
-                <span>{lbl}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+              </fieldset>
 
-        <div>
-          <label
-            htmlFor="baselineMinutes"
-            className="block text-sm font-semibold text-slate-900"
-          >
-            How long does finding this part usually take? (minutes, optional)
-          </label>
-          <input
-            id="baselineMinutes"
-            name="baselineMinutes"
-            type="text"
-            inputMode="numeric"
-            value={baselineMinutes}
-            onChange={(e) => setBaselineMinutes(e.target.value)}
-            data-testid="new-baseline"
-            placeholder="e.g. 240"
-            className={`${inputCls} mt-1.5`}
-          />
-        </div>
-      </fieldset>
+              {/* Right Column: About you & Submit */}
+              <fieldset className="flex flex-col justify-between space-y-3 border-t border-hairline pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                <div className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <legend className="text-sm font-bold text-ink">
+                      About you
+                    </legend>
+                    <span className="text-[11px] text-muted-foreground">
+                      Use fictional demo details
+                    </span>
+                  </div>
 
-      <hr className="border-slate-200" />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="plantName">Plant or company *</Label>
+                      <Input
+                        id="plantName"
+                        name="plantName"
+                        type="text"
+                        required
+                        value={plantName}
+                        onChange={(e) => setPlantName(e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.plantName)}
+                        data-testid="new-plant"
+                        placeholder="e.g. Precision Auto"
+                        className="h-9"
+                      />
+                      {fieldErrors.plantName ? (
+                        <p className="text-xs font-medium text-danger-text">
+                          {fieldErrors.plantName}
+                        </p>
+                      ) : null}
+                    </div>
 
-      <fieldset className="space-y-4">
-        <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          2. About you
-        </legend>
+                    <div className="space-y-1">
+                      <Label htmlFor="contactName">Your name *</Label>
+                      <Input
+                        id="contactName"
+                        name="contactName"
+                        type="text"
+                        required
+                        value={contactName}
+                        onChange={(e) => setContactName(e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.contactName)}
+                        data-testid="new-name"
+                        placeholder="e.g. Amit Kulkarni"
+                        className="h-9"
+                      />
+                      {fieldErrors.contactName ? (
+                        <p className="text-xs font-medium text-danger-text">
+                          {fieldErrors.contactName}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
 
-        <div>
-          <label
-            htmlFor="plantName"
-            className="block text-sm font-semibold text-slate-900"
-          >
-            Plant or company *
-          </label>
-          <input
-            id="plantName"
-            name="plantName"
-            type="text"
-            required
-            autoComplete="organization"
-            value={plantName}
-            onChange={(e) => setPlantName(e.target.value)}
-            aria-invalid={Boolean(fieldErrors.plantName)}
-            data-testid="new-plant"
-            className={`${inputCls} mt-1.5`}
-          />
-          {fieldErrors.plantName ? (
-            <p className="mt-1 text-xs font-medium text-red-700">
-              {fieldErrors.plantName}
-            </p>
-          ) : null}
-        </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="phone">Mobile *</Label>
+                      <Input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel-national"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.phone)}
+                        data-testid="new-phone"
+                        placeholder="10-digit mobile"
+                        className="h-9"
+                      />
+                      {fieldErrors.phone ? (
+                        <p className="text-xs font-medium text-danger-text">
+                          {fieldErrors.phone}
+                        </p>
+                      ) : null}
+                    </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="contactName"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Your name *
-            </label>
-            <input
-              id="contactName"
-              name="contactName"
-              type="text"
-              required
-              autoComplete="name"
-              value={contactName}
-              onChange={(e) => setContactName(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.contactName)}
-              data-testid="new-name"
-              className={`${inputCls} mt-1.5`}
-            />
-            {fieldErrors.contactName ? (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                {fieldErrors.contactName}
-              </p>
-            ) : null}
-          </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="area">Area *</Label>
+                      <Input
+                        id="area"
+                        name="area"
+                        type="text"
+                        required
+                        value={area}
+                        onChange={(e) => setArea(e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.area)}
+                        data-testid="new-area"
+                        placeholder="e.g. Bhosari MIDC"
+                        className="h-9"
+                      />
+                      {fieldErrors.area ? (
+                        <p className="text-xs font-medium text-danger-text">
+                          {fieldErrors.area}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
 
-          <div>
-            <label
-              htmlFor="phone"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Mobile *
-            </label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel-national"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.phone)}
-              data-testid="new-phone"
-              placeholder="10-digit mobile"
-              className={`${inputCls} mt-1.5`}
-            />
-            {fieldErrors.phone ? (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                {fieldErrors.phone}
-              </p>
-            ) : null}
-          </div>
-        </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="machineRef">
+                      Machine or line reference (optional)
+                    </Label>
+                    <Input
+                      id="machineRef"
+                      name="machineRef"
+                      type="text"
+                      value={machineRef}
+                      onChange={(e) => setMachineRef(e.target.value)}
+                      data-testid="new-machine"
+                      placeholder="e.g. CNC Line 2, Spindle motor"
+                      className="h-9"
+                    />
+                  </div>
+                </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="area"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Area *
-            </label>
-            <input
-              id="area"
-              name="area"
-              type="text"
-              required
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.area)}
-              data-testid="new-area"
-              placeholder="e.g. Bhosari MIDC"
-              className={`${inputCls} mt-1.5`}
-            />
-            {fieldErrors.area ? (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                {fieldErrors.area}
-              </p>
-            ) : null}
-          </div>
+                <div className="space-y-3 border-t border-line pt-3">
+                  <div className="space-y-1">
+                    <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink">
+                      <Checkbox
+                        name="consent"
+                        checked={consent}
+                        onCheckedChange={(v) => setConsent(Boolean(v))}
+                        aria-invalid={Boolean(fieldErrors.consent)}
+                        data-testid="new-consent"
+                        className="mt-0.5"
+                      />
+                      <span>{STRINGS.newRequest.consent}</span>
+                    </label>
+                    {fieldErrors.consent ? (
+                      <p className="text-xs font-medium text-danger-text">
+                        {fieldErrors.consent}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setPrivacyOpen(true)}
+                      className="text-xs font-semibold text-link hover:underline"
+                    >
+                      Privacy summary
+                    </button>
+                  </div>
 
-          <div>
-            <label
-              htmlFor="machineRef"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Machine or line (optional)
-            </label>
-            <input
-              id="machineRef"
-              name="machineRef"
-              type="text"
-              value={machineRef}
-              onChange={(e) => setMachineRef(e.target.value)}
-              placeholder="e.g. CNC Line 2"
-              className={`${inputCls} mt-1.5`}
-            />
-          </div>
-        </div>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    data-testid="new-submit"
+                    disabled={isPending || photoState.busy || blockedLive}
+                    className="w-full min-h-11"
+                  >
+                    {isPending ? (
+                      <>
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        <span>{STRINGS.newRequest.submitting}</span>
+                      </>
+                    ) : (
+                      <span>{STRINGS.newRequest.submit}</span>
+                    )}
+                  </Button>
+                </div>
+              </fieldset>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
-        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <input
-            id="consent"
-            name="consent"
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            data-testid="new-consent"
-            className="mt-1 h-5 w-5 shrink-0 accent-[#1D4ED8]"
-          />
-          <label htmlFor="consent" className="text-xs leading-relaxed text-slate-700">
-            {STRINGS.newRequest.consent}
-          </label>
-        </div>
-        {fieldErrors.consent ? (
-          <p className="text-xs font-medium text-red-700">
-            {fieldErrors.consent}
-          </p>
-        ) : null}
-      </fieldset>
-
-      <button
-        type="submit"
-        disabled={isPending || photoState.busy || blockedLive}
-        data-testid="new-submit"
-        className="flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isPending ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>{STRINGS.newRequest.submitting}</span>
-          </>
-        ) : (
-          <span>{STRINGS.newRequest.submit}</span>
-        )}
-      </button>
-    </form>
+      <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Privacy summary</DialogTitle>
+            <DialogDescription>
+              This demo saves request details and compressed photos to coordinate
+              urgent spare-part sourcing. Suppliers only see the part details
+              and your area, never your personal contact number.
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

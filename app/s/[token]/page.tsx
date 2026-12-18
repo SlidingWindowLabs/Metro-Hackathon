@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { Clock3 } from 'lucide-react';
 import { PublicShell } from '@/components/common/PublicShell';
+import { Card, CardContent } from '@/components/ui/card';
 import { SupplierConfirmClient } from '@/components/supplier/SupplierConfirmClient';
 import { STRINGS } from '@/lib/strings';
 import { getSupplierOfferView } from '@/server/views/supplier';
@@ -33,17 +35,20 @@ export default async function SupplierConfirmPage({
           : STRINGS.buyer.invalidLinkBody;
 
     return (
-      <PublicShell showHeader={false}>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-          <p className="mt-2 text-sm text-slate-600">{body}</p>
-        </div>
+      <PublicShell>
+        <Card className="py-0 text-center">
+          <CardContent className="p-6">
+            <Clock3 className="mx-auto mb-3 h-6 w-6 text-link" aria-hidden="true" />
+            <h1 className="font-display text-2xl font-bold text-ink">{title}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+          </CardContent>
+        </Card>
       </PublicShell>
     );
   }
 
   return (
-    <PublicShell showHeader={false}>
+    <PublicShell desktop>
       <SupplierConfirmClient token={token} initialView={res.data} />
     </PublicShell>
   );

@@ -1118,7 +1118,7 @@ Estimates are working hours for one person and are guesses, not measurements. Re
 | T-060 | Playwright journeys 1 to 3 and axe | AC-015 to AC-042 | P0 | 3 |
 | T-061 | Security hygiene pass (9.4) and headers | NFR-002 | P0 | 1 |
 | T-062 | Mobile device test and performance fixes | NFR-001 | P0 | 1.5 |
-| T-063 | Demo banner, sample labels, error boundaries, empty states | FR-052, NFR-006 | P0 | 1.5 |
+| T-063 | sample labels, error boundaries, empty states | FR-052, NFR-006 | P0 | 1.5 |
 | T-064 | Backup recording and release checklist | NFR-004 | P0 | 1 |
 
 **Totals:** P0 is about 53.5 hours and P1 about 5.5 hours, so about 59 hours in all.

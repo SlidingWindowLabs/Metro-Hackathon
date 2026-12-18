@@ -1015,7 +1015,7 @@ src/
 | 6 | /ops queue | T-020 | Needed to find requests |
 | 7 | /ops/\[id\] | T-021, T-022, T-023 | The concierge workspace |
 | 8 | /ops/metrics | T-050, T-051 | Evidence for the slides |
-| 9 | Home, error pages, demo banner, state gallery | T-063 | Polish |
+| 9 | Home, error pages, state gallery | T-063 | Polish |
 
 ### 9.5 Definition of done for a page
 

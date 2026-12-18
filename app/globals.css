@@ -3,43 +3,86 @@
 @import "shadcn/tailwind.css";
 
 @theme inline {
-  --color-background: var(--color-bg);
-  --color-foreground: var(--color-text);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-card: var(--color-surface);
-  --color-card-foreground: var(--color-text);
-  --color-popover: var(--color-surface);
-  --color-popover-foreground: var(--color-text);
-  --color-primary: var(--color-primary-token);
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #eef2f7;
-  --color-secondary-foreground: var(--color-text);
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: var(--color-muted-text);
-  --color-accent: #eff6ff;
-  --color-accent-foreground: var(--color-primary-token);
-  --color-destructive: var(--color-danger);
-  --color-border: var(--color-border-token);
-  --color-input: var(--color-border-token);
-  --color-ring: var(--color-primary-token);
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-sm:
+    0 1px 3px 0 rgb(15 23 42 / 0.07), 0 1px 2px -1px rgb(15 23 42 / 0.05);
+  --shadow-md:
+    0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.04);
+
+  --color-ink: #0f172a;
+  --color-paper: #f4f6f9;
+  --color-canvas: #f4f6f9;
+  --color-panel: #f8fafc;
+  --color-raised: #ffffff;
+  --color-line: #cbd5e1;
+  --color-hairline: #e2e8f0;
+  --color-muted-ink: #475569;
+  --color-brand: #005387;
+  --color-brand-dark: #003b60;
+  --color-signal-yellow: #f59e0b;
+  --color-danger: #b91c1c;
+  --color-success: #15803d;
+  --color-danger-text: #b91c1c;
+  --color-success-text: #15803d;
+  --color-on-signal: #ffffff;
+  --color-on-yellow: #0f172a;
+  --color-link: #005387;
+  --color-hover: #f1f5f9;
+  --color-focus: #005387;
+  --color-disabled: #94a3b8;
+  --color-selected: #eff6ff;
+  --color-chart-1: #005387;
+  --color-chart-2: #b91c1c;
+  --color-chart-3: #15803d;
+  --color-chart-4: #0f172a;
+  --color-chart-5: #64748b;
+
+  --color-steel-1: #f8fafc;
+  --color-steel-2: #f1f5f9;
+  --color-steel-3: #e2e8f0;
+  --color-steel-4: #cbd5e1;
+  --color-steel-5: #94a3b8;
+  --color-steel-6: #64748b;
+  --color-steel-7: #475569;
+  --color-steel-8: #334155;
+  --color-steel-9: #1e293b;
+  --color-steel-10: #0f172a;
+
+  --font-sans:
+    var(--font-ibm-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono:
+    var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: var(--font-archivo), "Archivo", "IBM Plex Sans", sans-serif;
+  --font-heading: var(--font-archivo), "Archivo", "IBM Plex Sans", sans-serif;
+
+  /* shadcn semantic tokens */
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-raised);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-raised);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-brand);
+  --color-primary-foreground: var(--color-on-signal);
+  --color-secondary: var(--color-panel);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-steel-2);
+  --color-muted-foreground: var(--color-muted-ink);
+  --color-accent: var(--color-selected);
+  --color-accent-foreground: var(--color-brand);
+  --color-destructive: var(--color-danger);
+  --color-destructive-foreground: var(--color-on-signal);
+  --color-border: var(--color-hairline);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-brand);
 }
 
 :root {
-  --color-bg: #f5f6f8;
-  --color-surface: #ffffff;
-  --color-text: #0b1220;
-  --color-muted-text: #475569;
-  --color-border-token: #cbd5e1;
-  --color-primary-token: #1d4ed8;
-  --color-primary-hover: #1e40af;
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #b91c1c;
-  --color-info: #0369a1;
   --radius: 0.5rem;
 }
 
@@ -49,30 +92,69 @@
   }
 
   html {
-    background-color: var(--color-bg);
-    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scrollbar-color: var(--color-steel-4) transparent;
+    scrollbar-width: thin;
   }
 
   body {
-    background-color: var(--color-bg);
-    color: var(--color-text);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--color-primary-token);
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-brand) 18%, transparent);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [role="button"],
+    [role="tab"]
+  ):focus-visible {
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 }
 
-/* Native <dialog> scroll-chaining containment (Modern Web Guidance) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #0F172A !important;
+  caret-color: #0F172A;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Native <dialog> scroll-chaining containment */
 dialog:modal {
   overscroll-behavior: contain;
 }
 
 dialog::backdrop {
-  background: rgb(11 18 32 / 0.52);
+  background: rgb(15 23 42 / 0.48);
   backdrop-filter: blur(2px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -88,6 +170,35 @@ dialog::backdrop {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+@keyframes gear-rotation {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@utility gear-turn {
+  animation: gear-rotation var(--gear-duration) linear infinite
+    var(--gear-direction);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility gear-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-ink) 7%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-ink) 7%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 22px 22px;
 }
 
 @keyframes panel-enter {
@@ -109,7 +220,12 @@ dialog::backdrop {
   .animate-panel {
     animation: none;
   }
-  * {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

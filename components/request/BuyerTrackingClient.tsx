@@ -20,9 +20,14 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
-import { SampleBadge } from '@/components/common/DemoBanner';
 import { StatusChip } from '@/components/common/StatusChip';
 import { usePoll } from '@/components/common/use-poll';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import type { BuyerOfferCard, BuyerRequestView, Result } from '@/lib/contracts';
 import { formatInr, formatIstDateTime, formatIstTime } from '@/lib/format';
 import { STRINGS } from '@/lib/strings';
@@ -82,6 +87,26 @@ export function BuyerTrackingClient({
   );
   const shareUrl = isClient ? `${window.location.origin}/r/${token}` : `/r/${token}`;
   const canShare = isClient && typeof navigator.share === 'function';
+
+  useEffect(() => {
+    try {
+      const key = 'msp_recent_requests';
+      const existing = JSON.parse(localStorage.getItem(key) ?? '[]');
+      const list = Array.isArray(existing) ? existing : [];
+      const next = [
+        {
+          ref: view.ref,
+          partText: view.part.text,
+          url: `/r/${token}`,
+          savedAt: new Date().toISOString(),
+        },
+        ...list.filter((x: { ref?: string }) => x?.ref !== view.ref),
+      ].slice(0, 8);
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [view.ref, view.part.text, token]);
 
   useEffect(() => {
     const el = lightboxRef.current;
@@ -218,392 +243,430 @@ export function BuyerTrackingClient({
       ) : null}
 
       {banner ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
-        >
-          {banner}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription className="text-on-signal">{banner}</AlertDescription>
+        </Alert>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-sm font-bold text-slate-900">
+      <Card className="py-0">
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
               Request {view.ref}
-            </span>
-            {view.isSample ? <SampleBadge /> : null}
+            </h1>
+            <StatusChip
+              status={view.status}
+              audience="buyer"
+              testId="request-status"
+            />
           </div>
-          <div data-testid="request-status">
-            <StatusChip status={view.status} audience="buyer" />
-          </div>
-        </div>
 
-        <h1 className="mt-3 text-lg font-bold text-slate-900">
-          {view.part.quantity} ×{' '}
-          {view.part.manufacturer ? `${view.part.manufacturer} ` : ''}
+          <p className="mt-3 text-base font-semibold break-words text-ink">
+            {view.part.quantity} ×{' '}
+            {view.part.manufacturer ? `${view.part.manufacturer} ` : ''}
+            {view.part.partNumber ? (
+              <span className="font-mono">{view.part.partNumber}</span>
+            ) : (
+              view.part.text
+            )}
+          </p>
           {view.part.partNumber ? (
-            <span className="font-mono">{view.part.partNumber}</span>
-          ) : (
-            view.part.text
-          )}
-        </h1>
-        {view.part.partNumber ? (
-          <p className="mt-0.5 text-sm text-slate-600">{view.part.text}</p>
-        ) : null}
-        <p className="mt-2 text-xs font-medium text-slate-500">
-          Needed by {formatIstDateTime(view.part.neededBy)} IST
-        </p>
-      </section>
+            <p className="mt-1 text-sm break-words text-muted-foreground">
+              {view.part.text}
+            </p>
+          ) : null}
+          <p className="mt-2 text-sm text-muted-foreground">
+            Needed by {formatIstDateTime(view.part.neededBy)} IST
+          </p>
+        </CardContent>
+      </Card>
 
       {showSaveLink ? (
-        <section
+        <Card
           data-testid="request-save-link"
-          className="rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-xs"
+          className="border-line bg-selected py-0"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-blue-950">
-                {STRINGS.buyer.saveLinkTitle}
-              </h2>
-              <p className="mt-0.5 text-xs text-blue-900">
-                {STRINGS.buyer.saveLinkBody}
-              </p>
-            </div>
-            <button
-              type="button"
-              aria-label="Dismiss save link notice"
-              onClick={dismissSaveLink}
-              className="rounded-md p-1 text-blue-800 hover:bg-blue-100"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <CopyButton
-              text={shareUrl}
-              testId="request-copy-link"
-              className="border-blue-300"
-            />
-            {canShare ? (
-              <button
+          <CardContent className="p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-xl font-bold text-ink">
+                  {STRINGS.buyer.saveLinkTitle}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {STRINGS.buyer.saveLinkBody}
+                </p>
+              </div>
+              <Button
                 type="button"
-                onClick={() =>
-                  void navigator.share({
-                    title: `Request ${view.ref}`,
-                    url: shareUrl,
-                  })
-                }
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-blue-300 bg-white px-4 text-sm font-semibold text-blue-900 hover:bg-blue-100"
+                variant="outline"
+                size="icon-sm"
+                aria-label="Dismiss save link notice"
+                onClick={dismissSaveLink}
               >
-                <Share2 className="h-4 w-4" aria-hidden="true" />
-                <span>Share</span>
-              </button>
-            ) : null}
-          </div>
-        </section>
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <CopyButton text={shareUrl} testId="request-copy-link" />
+              {canShare ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    void navigator.share({
+                      title: `Request ${view.ref}`,
+                      url: shareUrl,
+                    })
+                  }
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Share</span>
+                </Button>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
-      {view.status === 'SOURCING' && view.timeline.some((t) => t.type === 'OUTCOME_MISMATCH') ? (
-        <div
-          role="status"
-          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950"
-        >
-          {STRINGS.buyer.mismatchBanner}
-        </div>
+      {view.status === 'SOURCING' &&
+      view.timeline.some((t) => t.type === 'OUTCOME_MISMATCH') ? (
+        <Alert>
+          <AlertDescription>{STRINGS.buyer.mismatchBanner}</AlertDescription>
+        </Alert>
       ) : null}
 
       {view.status === 'NO_SUPPLY' ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-900">
-          {STRINGS.buyer.noSupply}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription className="text-on-signal">
+            {STRINGS.buyer.noSupply}
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {view.status === 'CANCELLED' ? (
-        <div className="rounded-2xl border border-slate-200 bg-slate-100 p-5 text-sm font-medium text-slate-700">
-          {STRINGS.buyer.cancelled}
-        </div>
+        <Alert>
+          <AlertDescription>{STRINGS.buyer.cancelled}</AlertDescription>
+        </Alert>
       ) : null}
 
       {view.status === 'CLOSED_FITTED' ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-900">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-          <span>{STRINGS.buyer.fitDone}</span>
-        </div>
+        <Alert className="border-success bg-success text-on-signal">
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          <AlertDescription className="font-semibold text-on-signal">
+            {STRINGS.buyer.fitDone}
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {acceptedOfferCard && view.acceptedOffer ? (
-        <section className="space-y-3 rounded-2xl border-2 border-[#1D4ED8] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-              Accepted Offer
-            </span>
-            <span className="font-mono text-xs font-semibold text-slate-600">
-              {acceptedOfferCard.partNumberConfirmed}
-            </span>
-          </div>
-          <div className="text-base font-bold text-slate-900">
-            {view.acceptedOffer.supplierName} · {view.acceptedOffer.supplierArea}
-          </div>
-          <p className="text-sm text-slate-600">
-            Our team will message you the pickup details on WhatsApp.
-          </p>
-          <div className="flex flex-wrap gap-3 text-xs text-slate-700">
-            <span>{formatInr(acceptedOfferCard.unitPriceInr)} each</span>
-            <span>· Qty {acceptedOfferCard.quantityAvailable}</span>
-            <span>· Ready {formatIstDateTime(acceptedOfferCard.readyBy)}</span>
-          </div>
-
-          {view.can.markReceived ? (
-            <button
-              type="button"
-              disabled={isPending}
-              data-testid="request-received"
-              onClick={() => runOutcome('received')}
-              className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1D4ED8] px-4 text-sm font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50"
-            >
-              {STRINGS.buyer.received}
-            </button>
-          ) : null}
-
-          {view.can.reportOutcome ? (
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="text-sm font-bold text-slate-900">
-                {STRINGS.buyer.fitQuestion}
-              </div>
-              {!fitNoOpen ? (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    data-testid="request-fitted-yes"
-                    onClick={() => runOutcome('fitted')}
-                    className="min-h-12 rounded-xl bg-[#15803D] px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
-                  >
-                    {STRINGS.buyer.fitYes}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    data-testid="request-fitted-no"
-                    onClick={() => setFitNoOpen(true)}
-                    className="min-h-12 rounded-xl border border-red-300 bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                  >
-                    {STRINGS.buyer.fitNo}
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <label
-                    htmlFor="mismatch-reason"
-                    className="block text-xs font-semibold text-slate-800"
-                  >
-                    Tell us briefly what was wrong *
-                  </label>
-                  <textarea
-                    id="mismatch-reason"
-                    rows={3}
-                    value={mismatchReason}
-                    onChange={(e) => setMismatchReason(e.target.value)}
-                    data-testid="request-reason"
-                    className="w-full rounded-lg border border-slate-300 bg-white p-3 text-base text-slate-900"
-                    placeholder="e.g. Shaft bore was 20 mm instead of 25 mm"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={isPending || mismatchReason.trim().length < 5}
-                      onClick={() => runOutcome('not_fitted')}
-                      className="min-h-11 rounded-lg bg-[#B91C1C] px-4 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      Submit mismatch
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFitNoOpen(false)}
-                      className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
-                    >
-                      Back
-                    </button>
-                  </div>
-                </div>
-              )}
+        <Card className="border-2 border-brand py-0">
+          <CardContent className="space-y-3 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-[.17em] text-link">
+                Accepted Offer
+              </span>
+              <span className="font-mono text-xs font-semibold text-muted-foreground">
+                {acceptedOfferCard.partNumberConfirmed}
+              </span>
             </div>
-          ) : null}
-        </section>
+            <div className="text-base font-bold text-ink">
+              {view.acceptedOffer.supplierName} ·{' '}
+              {view.acceptedOffer.supplierArea}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Our team will message you the pickup details on WhatsApp.
+            </p>
+            <div className="flex flex-wrap gap-3 text-xs text-ink">
+              <span className="font-semibold">
+                {formatInr(acceptedOfferCard.unitPriceInr)} each
+              </span>
+              <span>· Qty {acceptedOfferCard.quantityAvailable}</span>
+              <span>
+                · Ready {formatIstDateTime(acceptedOfferCard.readyBy)}
+              </span>
+            </div>
+
+            {view.can.markReceived ? (
+              <Button
+                type="button"
+                size="lg"
+                disabled={isPending}
+                data-testid="request-received"
+                onClick={() => runOutcome('received')}
+                className="w-full"
+              >
+                {STRINGS.buyer.received}
+              </Button>
+            ) : null}
+
+            {view.can.reportOutcome ? (
+              <div className="space-y-3 rounded-lg border border-hairline bg-panel p-4">
+                <div className="font-display text-lg font-bold text-ink">
+                  {STRINGS.buyer.fitQuestion}
+                </div>
+                {!fitNoOpen ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      disabled={isPending}
+                      data-testid="request-fitted-yes"
+                      onClick={() => runOutcome('fitted')}
+                    >
+                      {STRINGS.buyer.fitYes}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isPending}
+                      data-testid="request-fitted-no"
+                      onClick={() => setFitNoOpen(true)}
+                      className="text-danger-text"
+                    >
+                      {STRINGS.buyer.fitNo}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="mismatch-reason">
+                      Tell us briefly what was wrong *
+                    </Label>
+                    <Textarea
+                      id="mismatch-reason"
+                      rows={3}
+                      value={mismatchReason}
+                      onChange={(e) => setMismatchReason(e.target.value)}
+                      data-testid="request-reason"
+                      placeholder="e.g. Shaft bore was 20 mm instead of 25 mm"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={isPending || mismatchReason.trim().length < 5}
+                        onClick={() => runOutcome('not_fitted')}
+                      >
+                        Submit mismatch
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setFitNoOpen(false)}
+                      >
+                        Back
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
 
       {!acceptedOfferCard ? (
         <section className="space-y-3">
-          <h2 className="text-sm font-bold text-slate-800">
+          <h2 className="font-display text-xl font-bold text-ink">
             Offers ({confirmedOffers.length})
           </h2>
 
           {confirmedOffers.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-xs">
-              {STRINGS.buyer.waiting}
-            </div>
+            <Card className="py-0">
+              <CardContent className="p-5 text-sm text-muted-foreground">
+                {STRINGS.buyer.waiting}
+              </CardContent>
+            </Card>
           ) : (
-            confirmedOffers.map((offer) => {
-              const isPartial = offer.quantityAvailable < view.part.quantity;
-              const isFastest = offer.id === fastestOfferId;
-              const isLowest = offer.id === lowestPriceOfferId;
-              const total = offer.unitPriceInr * Math.min(offer.quantityAvailable, view.part.quantity);
+            <div className="grid gap-3 md:grid-cols-2">
+              {confirmedOffers.map((offer) => {
+                const isPartial =
+                  offer.quantityAvailable < view.part.quantity;
+                const isFastest = offer.id === fastestOfferId;
+                const isLowest = offer.id === lowestPriceOfferId;
+                const total =
+                  offer.unitPriceInr *
+                  Math.min(offer.quantityAvailable, view.part.quantity);
 
-              return (
-                <article
-                  key={offer.id}
-                  data-testid="request-offer-card"
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-bold text-slate-900">
-                        {offer.supplierLabel}
-                      </div>
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        {isFastest ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8]">
-                            <Sparkles className="h-3 w-3" aria-hidden="true" />
-                            Fastest
+                return (
+                  <Card
+                    key={offer.id}
+                    data-testid="request-offer-card"
+                    className="py-0"
+                  >
+                    <CardContent className="flex h-full flex-col justify-between p-4">
+                      <div>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h3 className="font-semibold text-ink">
+                              {offer.supplierLabel}
+                            </h3>
+                            <div className="mt-1 flex flex-wrap gap-1.5">
+                              {isFastest ? (
+                                <Badge variant="secondary">
+                                  <Sparkles
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Fastest
+                                </Badge>
+                              ) : null}
+                              {isLowest ? (
+                                <Badge variant="secondary">
+                                  <Tag
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Lowest price
+                                </Badge>
+                              ) : null}
+                              {isPartial ? (
+                                <Badge className="border-amber-300 bg-amber-50 text-amber-800">
+                                  Partial: {offer.quantityAvailable} of{' '}
+                                  {view.part.quantity}
+                                </Badge>
+                              ) : null}
+                              {offer.exactPartMatch === false ? (
+                                <Badge variant="destructive">
+                                  <AlertTriangle
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Code differs
+                                </Badge>
+                              ) : null}
+                            </div>
+                          </div>
+                          <span className="rounded-md border border-hairline bg-panel px-2 py-0.5 font-mono text-xs font-semibold text-ink">
+                            {offer.partNumberConfirmed}
                           </span>
-                        ) : null}
-                        {isLowest ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                            <Tag className="h-3 w-3" aria-hidden="true" />
-                            Lowest price
-                          </span>
-                        ) : null}
-                        {isPartial ? (
-                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                            Partial: {offer.quantityAvailable} of {view.part.quantity}
-                          </span>
-                        ) : null}
-                        {offer.exactPartMatch === false ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-800">
-                            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                            Code differs
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                    <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-800">
-                      {offer.partNumberConfirmed}
-                    </span>
-                  </div>
+                        </div>
 
-                  <div className="mt-3 flex items-start gap-3">
-                    {offer.photoUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => setLightboxUrl(offer.photoUrl)}
-                        className="shrink-0 overflow-hidden rounded-lg border border-slate-200"
-                      >
-                        <img
-                          src={offer.photoUrl}
-                          alt={`Offer photo for ${offer.partNumberConfirmed}`}
-                          width={76}
-                          height={76}
-                          loading="lazy"
-                          className="h-19 w-19 object-cover"
-                        />
-                      </button>
-                    ) : null}
-                    <div className="min-w-0 flex-1 space-y-1 text-sm">
-                      <div className="font-bold text-slate-900">
-                        {formatInr(offer.unitPriceInr)} each
-                        <span className="ml-1.5 font-normal text-slate-500">
-                          · Total {formatInr(total)}
-                        </span>
+                        <div className="mt-3 flex items-start gap-3">
+                          {offer.photoUrl ? (
+                            <button
+                              type="button"
+                              onClick={() => setLightboxUrl(offer.photoUrl)}
+                              className="shrink-0 overflow-hidden rounded-lg border border-hairline bg-hover"
+                            >
+                              <img
+                                src={offer.photoUrl}
+                                alt={`Offer photo for ${offer.partNumberConfirmed}`}
+                                width={76}
+                                height={76}
+                                loading="lazy"
+                                className="h-19 w-19 object-cover"
+                              />
+                            </button>
+                          ) : null}
+                          <div className="min-w-0 flex-1 space-y-1 text-sm">
+                            <div className="font-semibold text-ink">
+                              {formatInr(offer.unitPriceInr)} each
+                              <span className="ml-1.5 font-normal text-muted-foreground">
+                                · Total {formatInr(total)}
+                              </span>
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {CONDITION_LABEL[offer.condition]} · Ready{' '}
+                              {formatIstDateTime(offer.readyBy)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {offer.deliveryMode === 'pickup'
+                                ? 'Pickup'
+                                : 'Delivery'}{' '}
+                              · {DISTANCE_LABEL[offer.distanceBucket]}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-600">
-                        {CONDITION_LABEL[offer.condition]} · Ready{' '}
-                        {formatIstDateTime(offer.readyBy)}
-                      </div>
-                      <div className="text-xs text-slate-600">
-                        {offer.deliveryMode === 'pickup' ? 'Pickup' : 'Delivery'} ·{' '}
-                        {DISTANCE_LABEL[offer.distanceBucket]}
-                      </div>
-                    </div>
-                  </div>
 
-                  {view.can.accept ? (
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      data-testid="request-accept"
-                      onClick={() => setAcceptTarget(offer)}
-                      className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1D4ED8] px-4 text-sm font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50"
-                    >
-                      Accept this offer
-                    </button>
-                  ) : null}
-                </article>
-              );
-            })
+                      {view.can.accept ? (
+                        <Button
+                          type="button"
+                          disabled={isPending}
+                          data-testid="request-accept"
+                          onClick={() => setAcceptTarget(offer)}
+                          className="mt-4 w-full"
+                        >
+                          Accept this offer
+                        </Button>
+                      ) : null}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
           )}
         </section>
       ) : null}
 
       {notSelectedOffers.length > 0 ? (
-        <details className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-600">
-          <summary className="cursor-pointer font-semibold text-slate-800">
+        <details className="rounded-xl border border-hairline bg-raised p-4 text-xs text-muted-foreground shadow-xs">
+          <summary className="cursor-pointer font-semibold text-ink">
             Not selected ({notSelectedOffers.length})
           </summary>
           <ul className="mt-2 space-y-1.5">
             {notSelectedOffers.map((o) => (
               <li key={o.id} className="flex justify-between">
                 <span>{o.supplierLabel}</span>
-                <span>{formatInr(o.unitPriceInr)}</span>
+                <span className="font-mono">{formatInr(o.unitPriceInr)}</span>
               </li>
             ))}
           </ul>
         </details>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <h2 className="text-sm font-bold text-slate-800">Progress</h2>
-        <ol
-          data-testid="request-timeline"
-          className="mt-3 space-y-2.5 border-l-2 border-slate-200 pl-3.5"
-        >
-          {view.timeline.map((item, idx) => (
-            <li key={`${item.at}-${idx}`} className="text-xs">
-              <span className="font-mono text-slate-500">
-                {formatIstTime(item.at)}
-              </span>
-              <span className="ml-2 font-medium text-slate-800">
-                {item.label}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-500">
-        <span>Updated {formatIstTime(lastUpdatedAt)}</span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-testid="request-refresh"
-            onClick={() => void pollNow()}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Refresh</span>
-          </button>
-          {view.can.cancel ? (
-            <button
-              type="button"
-              data-testid="request-cancel"
-              onClick={() => setCancelOpen(true)}
-              className="inline-flex min-h-10 items-center rounded-lg border border-red-200 bg-white px-3 font-semibold text-red-700 hover:bg-red-50"
-            >
-              Cancel request
-            </button>
-          ) : null}
-        </div>
-      </div>
+      <Card className="py-0">
+        <CardContent className="p-5">
+          <h2 className="font-display text-xl font-bold text-ink">Progress</h2>
+          <ol data-testid="request-timeline" className="mt-4 space-y-0">
+            {view.timeline.map((item, idx) => (
+              <li
+                key={`${item.at}-${idx}`}
+                className="relative flex gap-3 pb-4 last:pb-0"
+              >
+                {idx < view.timeline.length - 1 ? (
+                  <span className="absolute top-3 bottom-0 left-[5px] w-px bg-line" />
+                ) : null}
+                <span className="relative z-10 mt-1.5 size-3 shrink-0 rounded-full border-2 border-raised bg-brand ring-1 ring-line" />
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-medium text-ink">
+                    {item.label}
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                    {formatIstTime(item.at)} IST
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-muted-foreground">
+            <span>Updated {formatIstTime(lastUpdatedAt)} IST</span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="request-refresh"
+                onClick={() => void pollNow()}
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Refresh</span>
+              </Button>
+              {view.can.cancel ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="request-cancel"
+                  onClick={() => setCancelOpen(true)}
+                  className="text-danger-text"
+                >
+                  Cancel request
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <ConfirmDialog
         open={Boolean(acceptTarget)}

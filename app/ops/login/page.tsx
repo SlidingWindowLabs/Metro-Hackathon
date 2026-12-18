@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { PublicShell } from '@/components/common/PublicShell';
 import { LoginForm } from '@/components/ops/LoginForm';
 
 export const dynamic = 'force-dynamic';
@@ -15,8 +14,8 @@ export default async function OpsLoginPage({
 }) {
   const { next } = await searchParams;
   return (
-    <PublicShell>
+    <main className="min-h-screen w-full">
       <LoginForm nextPath={next} />
-    </PublicShell>
+    </main>
   );
 }

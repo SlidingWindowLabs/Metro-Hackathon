@@ -1,16 +1,21 @@
 import 'server-only';
 import type {
   CatalogPartHit,
+  DeliveryMode,
+  DeliveryStatus,
   DistanceBucket,
   EventActor,
   EventType,
   OfferSource,
+  OpsDispatchRow,
   OpsOfferRow,
   OpsQueueFilters,
   OpsQueueRow,
   OpsRequestDetail,
+  OpsSupplierDirectoryRow,
   OpsSupplierRow,
   OpsTimelineItem,
+  RequestStatus,
   Result,
 } from '@/lib/contracts';
 import { formatTimelineLabel } from '@/lib/labels';
@@ -417,5 +422,163 @@ export async function getOpsRecentActivity(
       at: ev.at,
       type: ev.type as EventType,
     };
+  });
+}
+
+export async function getOpsSuppliersDirectory(): Promise<
+  OpsSupplierDirectoryRow[]
+> {
+  const { supabase } = await requireOperator('/ops/suppliers');
+  const [{ data: sups }, { data: offers }, { data: stats }] = await Promise.all([
+    supabase
+      .from('suppliers')
+      .select(
+        'id, name, type, contact_name, phone, area, categories, brands, verified_at, verification_note, is_sample, created_at',
+      )
+      .order('created_at', { ascending: false }),
+    supabase.from('offers').select('supplier_id, status'),
+    supabase.from('supplier_stats').select('supplier_id, avg_response_min'),
+  ]);
+
+  if (!sups) return [];
+
+  const statsMap = new Map(
+    (stats ?? []).map((st) => [st.supplier_id, st.avg_response_min]),
+  );
+
+  const counts = new Map<string, { sent: number; confirmed: number }>();
+  for (const o of offers ?? []) {
+    const cur = counts.get(o.supplier_id) ?? { sent: 0, confirmed: 0 };
+    cur.sent += 1;
+    if (['confirmed', 'accepted', 'not_selected'].includes(o.status)) {
+      cur.confirmed += 1;
+    }
+    counts.set(o.supplier_id, cur);
+  }
+
+  return sups.map((s) => {
+    const c = counts.get(s.id) ?? { sent: 0, confirmed: 0 };
+    const avg = statsMap.get(s.id);
+    return {
+      id: s.id,
+      name: s.name,
+      type: s.type as OpsSupplierRow['type'],
+      contactName: s.contact_name ?? undefined,
+      area: s.area,
+      phoneDigits: s.phone ?? undefined,
+      categories: s.categories ?? [],
+      brands: s.brands ?? [],
+      avgResponseMin: avg ?? undefined,
+      verifiedAt: s.verified_at ?? undefined,
+      verificationNote: s.verification_note ?? undefined,
+      isSample: s.is_sample,
+      offersSent: c.sent,
+      offersConfirmed: c.confirmed,
+      createdAt: s.created_at,
+    };
+  });
+}
+
+export async function getOpsDispatchQueue(): Promise<OpsDispatchRow[]> {
+  await requireOperator('/ops/dispatch');
+  const { data: reqs } = await admin
+    .from('requests')
+    .select(
+      'id, ref, status, part_text, part_number, quantity, needed_by, buyer_id',
+    )
+    .in('status', ['ACCEPTED', 'READY', 'RECEIVED'])
+    .order('needed_by', { ascending: true })
+    .limit(60);
+
+  if (!reqs || reqs.length === 0) return [];
+
+  const reqIds = reqs.map((r) => r.id);
+  const buyerIds = Array.from(new Set(reqs.map((r) => r.buyer_id)));
+
+  const [{ data: offers }, { data: buyers }, { data: deliveries }] =
+    await Promise.all([
+      admin
+        .from('offers')
+        .select('id, request_id, supplier_id, delivery_mode, ready_by, part_number_confirmed')
+        .in('request_id', reqIds)
+        .eq('status', 'accepted'),
+      admin
+        .from('buyers')
+        .select('id, plant_name, contact_name, area, phone')
+        .in('id', buyerIds),
+      (admin as any)
+        .from('deliveries')
+        .select(
+          'id, request_id, runner_name, runner_phone, vehicle_info, status, pickup_at, delivered_at, notes',
+        )
+        .in('request_id', reqIds),
+    ]);
+
+  const supplierIds = Array.from(
+    new Set((offers ?? []).map((o) => o.supplier_id)),
+  );
+  const { data: suppliers } = supplierIds.length
+    ? await admin
+        .from('suppliers')
+        .select('id, name, area, phone')
+        .in('id', supplierIds)
+    : { data: [] };
+
+  const offerMap = new Map((offers ?? []).map((o) => [o.request_id, o]));
+  const buyerMap = new Map((buyers ?? []).map((b) => [b.id, b]));
+  const supplierMap = new Map((suppliers ?? []).map((s) => [s.id, s]));
+  const deliveryMap = new Map(
+    ((deliveries ?? []) as Array<{
+      id: string;
+      request_id: string;
+      runner_name: string;
+      runner_phone: string;
+      vehicle_info: string | null;
+      status: DeliveryStatus;
+      pickup_at: string | null;
+      delivered_at: string | null;
+      notes: string | null;
+    }>).map((d) => [d.request_id, d]),
+  );
+
+  return reqs.flatMap((r) => {
+    const offer = offerMap.get(r.id);
+    if (!offer) return [];
+    const buyer = buyerMap.get(r.buyer_id);
+    const sup = supplierMap.get(offer.supplier_id);
+    const del = deliveryMap.get(r.id);
+
+    return [
+      {
+        requestId: r.id,
+        ref: r.ref,
+        requestStatus: r.status as RequestStatus,
+        partText: r.part_text,
+        partNumber: offer.part_number_confirmed ?? r.part_number ?? undefined,
+        quantity: r.quantity,
+        neededBy: r.needed_by,
+        supplierName: sup?.name ?? 'Confirmed Supplier',
+        supplierArea: sup?.area ?? 'Pune MIDC',
+        supplierPhoneDigits: sup?.phone ?? undefined,
+        buyerPlant: buyer?.plant_name ?? 'Maintenance Plant',
+        buyerContact: buyer?.contact_name ?? 'Site Contact',
+        buyerArea: buyer?.area ?? 'Pune MIDC',
+        buyerPhoneDigits: buyer?.phone ?? '',
+        deliveryMode: (offer.delivery_mode ?? 'pickup') as DeliveryMode,
+        readyBy: offer.ready_by ?? r.needed_by,
+        delivery: del
+          ? {
+              id: del.id,
+              runnerName: del.runner_name,
+              runnerPhoneDigits: del.runner_phone,
+              vehicleInfo: del.vehicle_info ?? undefined,
+              status: del.status,
+              pickupAt: del.pickup_at ?? undefined,
+              deliveredAt: del.delivered_at ?? undefined,
+              notes: del.notes ?? undefined,
+            }
+          : undefined,
+      },
+    ];
   });
 }

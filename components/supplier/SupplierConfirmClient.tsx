@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   OfferResponseSchema,
   type DeliveryMode,
@@ -87,14 +93,16 @@ export function SupplierConfirmClient({
 
   if (isExpired) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h1 className="text-xl font-bold text-slate-900">
-          {STRINGS.supplier.expiredTitle}
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          {STRINGS.supplier.expiredBody}
-        </p>
-      </div>
+      <Card className="py-0 text-center">
+        <CardContent className="p-6">
+          <h1 className="font-display text-2xl font-bold text-ink">
+            {STRINGS.supplier.expiredTitle}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {STRINGS.supplier.expiredBody}
+          </p>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -158,365 +166,363 @@ export function SupplierConfirmClient({
     });
   }
 
-  const inputCls =
-    'min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-[#1D4ED8] focus:outline-none';
   const qtyNum = Number(quantityAvailable);
 
   return (
-    <div className="animate-panel space-y-4">
-      <section
-        data-testid="supplier-part"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
+    <div className="animate-panel grid items-start gap-5 lg:grid-cols-2">
+      <Card data-testid="supplier-part" className="py-0">
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-[.17em] text-link">
+              {initialView.ref}
+            </p>
+          </div>
+
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
             Urgent part request
-          </span>
-          <span className="font-mono text-xs font-bold text-slate-700">
-            {initialView.ref}
-          </span>
-        </div>
+          </h1>
 
-        <h1 className="mt-2 text-lg font-extrabold text-slate-900">
-          {initialView.part.manufacturer
-            ? `${initialView.part.manufacturer} `
-            : ''}
-          {initialView.part.partNumber ? (
-            <span className="font-mono">{initialView.part.partNumber}</span>
-          ) : (
-            initialView.part.text
-          )}{' '}
-          × {initialView.part.quantity}
-        </h1>
-        {initialView.part.partNumber ? (
-          <p className="mt-0.5 text-sm text-slate-600">
-            {initialView.part.text}
+          <p className="mt-2 text-base font-semibold break-words text-ink">
+            {initialView.part.quantity} ×{' '}
+            {initialView.part.manufacturer
+              ? `${initialView.part.manufacturer} `
+              : ''}
+            {initialView.part.partNumber ? (
+              <span className="font-mono">{initialView.part.partNumber}</span>
+            ) : (
+              initialView.part.text
+            )}
           </p>
-        ) : null}
-
-        {initialView.part.photoUrl ? (
-          <img
-            src={initialView.part.photoUrl}
-            alt={initialView.part.text}
-            width={160}
-            height={120}
-            loading="lazy"
-            className="mt-3 max-h-40 w-auto rounded-xl border border-slate-200 object-cover"
-          />
-        ) : null}
-
-        <div className="mt-3 space-y-1 text-xs text-slate-600">
-          <div>
-            Needed by {formatIstDateTime(initialView.part.neededBy)} ·{' '}
-            {initialView.part.buyerArea}
-          </div>
-          <div
-            data-testid="supplier-countdown"
-            className="inline-flex items-center gap-1 font-semibold text-amber-800"
-          >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Please reply within {formatCountdown(remainingMs)}</span>
-          </div>
-        </div>
-      </section>
-
-      {errorMsg ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900"
-        >
-          {errorMsg}
-        </div>
-      ) : null}
-
-      {viewState === 'submitted' && !showForm ? (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
-          <div className="flex items-center gap-2 font-bold">
-            <CheckCircle2 className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-            <span>Confirmation sent</span>
-          </div>
-          <p className="mt-1 text-sm">{STRINGS.supplier.thanks}</p>
-          <button
-            type="button"
-            data-testid="supplier-edit"
-            onClick={() => setShowForm(true)}
-            className="mt-4 min-h-11 rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
-          >
-            Edit my reply
-          </button>
-        </section>
-      ) : null}
-
-      {viewState === 'declined' && !showForm ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-2 font-bold text-slate-900">
-            <XCircle className="h-5 w-5 text-slate-500" aria-hidden="true" />
-            <span>{STRINGS.supplier.declinedThanks}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="mt-3 text-sm font-semibold text-[#1D4ED8] hover:underline"
-          >
-            Change my mind
-          </button>
-        </section>
-      ) : null}
-
-      {(viewState === 'open' || showForm) && !showForm ? (
-        <div className="space-y-3">
-          <button
-            type="button"
-            data-testid="supplier-have"
-            onClick={() => setShowForm(true)}
-            className="flex min-h-14 w-full items-center justify-center rounded-xl bg-[#1D4ED8] px-5 text-base font-bold text-white shadow-xs hover:bg-[#1E40AF]"
-          >
-            {STRINGS.supplier.have}
-          </button>
-          <button
-            type="button"
-            disabled={isPending}
-            data-testid="supplier-decline"
-            onClick={handleDecline}
-            className="flex min-h-14 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-base font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {STRINGS.supplier.decline}
-          </button>
-        </div>
-      ) : null}
-
-      {showForm ? (
-        <form
-          onSubmit={handleSubmitHave}
-          noValidate
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-        >
-          <h2 className="text-base font-bold text-slate-900">
-            Confirm available stock
-          </h2>
-
-          <fieldset>
-            <legend className="text-sm font-semibold text-slate-900">
-              Condition *
-            </legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {(
-                [
-                  ['new_sealed', 'New, sealed', 'supplier-condition-sealed'],
-                  ['new_open', 'New, opened', 'supplier-condition-open'],
-                ] as const
-              ).map(([val, lbl, tid]) => (
-                <label
-                  key={val}
-                  className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold ${
-                    condition === val
-                      ? 'border-[#1D4ED8] bg-blue-50 text-[#1D4ED8]'
-                      : 'border-slate-300 bg-white text-slate-700'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="condition"
-                    value={val}
-                    checked={condition === val}
-                    onChange={() => setCondition(val)}
-                    data-testid={tid}
-                    className="visually-hidden"
-                  />
-                  <span>{lbl}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div>
-            <label
-              htmlFor="partNumberConfirmed"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Part number printed on the item *
-            </label>
-            <input
-              id="partNumberConfirmed"
-              type="text"
-              required
-              value={partNumberConfirmed}
-              onChange={(e) => setPartNumberConfirmed(e.target.value)}
-              data-testid="supplier-part-number"
-              className={`${inputCls} mt-1.5 font-mono`}
-            />
-            {fieldErrors.partNumberConfirmed ? (
-              <p className="mt-1 text-xs text-red-700">
-                {fieldErrors.partNumberConfirmed}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="quantityAvailable"
-                className="block text-sm font-semibold text-slate-900"
-              >
-                Qty available *
-              </label>
-              <input
-                id="quantityAvailable"
-                type="text"
-                inputMode="numeric"
-                required
-                value={quantityAvailable}
-                onChange={(e) => setQuantityAvailable(e.target.value)}
-                data-testid="supplier-qty"
-                className={`${inputCls} mt-1.5`}
-              />
-              {Number.isFinite(qtyNum) &&
-              qtyNum > 0 &&
-              qtyNum < initialView.part.quantity ? (
-                <p className="mt-1 text-xs text-amber-800">
-                  Buyer asked for {initialView.part.quantity}. You are offering{' '}
-                  {qtyNum}.
-                </p>
-              ) : null}
-              {fieldErrors.quantityAvailable ? (
-                <p className="mt-1 text-xs text-red-700">
-                  {fieldErrors.quantityAvailable}
-                </p>
-              ) : null}
-            </div>
-
-            <div>
-              <label
-                htmlFor="unitPriceInr"
-                className="block text-sm font-semibold text-slate-900"
-              >
-                Price / piece (Rs) *
-              </label>
-              <input
-                id="unitPriceInr"
-                type="text"
-                inputMode="decimal"
-                required
-                value={unitPriceInr}
-                onChange={(e) => setUnitPriceInr(e.target.value)}
-                data-testid="supplier-price"
-                className={`${inputCls} mt-1.5`}
-              />
-              {fieldErrors.unitPriceInr ? (
-                <p className="mt-1 text-xs text-red-700">
-                  {fieldErrors.unitPriceInr}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="readyByLocal"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Ready by (IST) *
-            </label>
-            <input
-              id="readyByLocal"
-              type="datetime-local"
-              required
-              value={readyByLocal}
-              onChange={(e) => setReadyByLocal(e.target.value)}
-              data-testid="supplier-ready-by"
-              className={`${inputCls} mt-1.5`}
-            />
-            {fieldErrors.readyByLocal ? (
-              <p className="mt-1 text-xs text-red-700">
-                {fieldErrors.readyByLocal}
-              </p>
-            ) : null}
-          </div>
-
-          <fieldset>
-            <legend className="text-sm font-semibold text-slate-900">
-              Handover *
-            </legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {(
-                [
-                  ['pickup', 'Hold for pickup', 'supplier-delivery-pickup'],
-                  ['delivery', 'I can deliver', 'supplier-delivery-deliver'],
-                ] as const
-              ).map(([val, lbl, tid]) => (
-                <label
-                  key={val}
-                  className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold ${
-                    deliveryMode === val
-                      ? 'border-[#1D4ED8] bg-blue-50 text-[#1D4ED8]'
-                      : 'border-slate-300 bg-white text-slate-700'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="deliveryMode"
-                    value={val}
-                    checked={deliveryMode === val}
-                    onChange={() => setDeliveryMode(val)}
-                    data-testid={tid}
-                    className="visually-hidden"
-                  />
-                  <span>{lbl}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <PhotoPicker
-            kind="offer"
-            token={token}
-            label="Photo of the actual item and label *"
-            hint={STRINGS.supplier.photoHint}
-            initialUrl={initialView.myResponse?.photoUrl}
-            initialPath={initialView.myResponse?.photoPath}
-            testId="supplier-photo-input"
-            onStateChange={setPhotoState}
-          />
-          {fieldErrors.photoPath ? (
-            <p className="text-xs font-medium text-red-700">
-              Add a photo of the actual item
+          {initialView.part.partNumber ? (
+            <p className="mt-1 text-sm break-words text-muted-foreground">
+              {initialView.part.text}
             </p>
           ) : null}
 
-          <div>
-            <label
-              htmlFor="notes"
-              className="block text-sm font-semibold text-slate-900"
-            >
-              Notes (optional)
-            </label>
-            <textarea
-              id="notes"
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              data-testid="supplier-notes"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white p-3 text-base text-slate-900"
-            />
-          </div>
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Needed by {formatIstDateTime(initialView.part.neededBy)} IST
+            </span>
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Area: {initialView.part.buyerArea}
+          </p>
 
-          <button
-            type="submit"
-            disabled={isPending || photoState.busy}
-            data-testid="supplier-submit"
-            className="flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 text-base font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50"
+          {initialView.part.photoUrl ? (
+            <img
+              src={initialView.part.photoUrl}
+              alt={initialView.part.text}
+              width={320}
+              height={180}
+              loading="lazy"
+              className="mt-4 max-h-48 w-full rounded-lg border border-hairline bg-hover object-contain"
+            />
+          ) : null}
+
+          <p
+            data-testid="supplier-countdown"
+            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"
           >
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Sending...</span>
-              </>
-            ) : (
-              <span>Send confirmation</span>
-            )}
-          </button>
-        </form>
-      ) : null}
+            Please reply within {formatCountdown(remainingMs)}
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="py-0">
+        <CardContent className="p-5 sm:p-6 space-y-4">
+          {errorMsg ? (
+            <Alert variant="destructive">
+              <AlertDescription className="text-on-signal">
+                {errorMsg}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {viewState === 'submitted' && !showForm ? (
+            <div className="space-y-4">
+              <CheckCircle2
+                className="h-6 w-6 text-success-text"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-xl font-bold text-ink">
+                {STRINGS.supplier.thanks}
+              </h2>
+              <Button
+                type="button"
+                variant="outline"
+                data-testid="supplier-edit"
+                onClick={() => setShowForm(true)}
+                className="w-full"
+              >
+                Edit my reply
+              </Button>
+            </div>
+          ) : null}
+
+          {viewState === 'declined' && !showForm ? (
+            <div className="space-y-4">
+              <XCircle
+                className="h-6 w-6 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-xl font-bold text-ink">
+                {STRINGS.supplier.declinedThanks}
+              </h2>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowForm(true)}
+                className="w-full"
+              >
+                Change my mind
+              </Button>
+            </div>
+          ) : null}
+
+          {viewState === 'open' && !showForm ? (
+            <div className="grid gap-3">
+              <Button
+                type="button"
+                size="lg"
+                data-testid="supplier-have"
+                onClick={() => setShowForm(true)}
+                className="min-h-14 w-full text-base"
+              >
+                {STRINGS.supplier.have}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={isPending}
+                data-testid="supplier-decline"
+                onClick={handleDecline}
+                className="min-h-14 w-full text-base"
+              >
+                {STRINGS.supplier.decline}
+              </Button>
+            </div>
+          ) : null}
+
+          {showForm ? (
+            <form onSubmit={handleSubmitHave} noValidate className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-ink">
+                Confirm available stock
+              </h2>
+
+              <fieldset className="space-y-1.5">
+                <legend className="text-sm font-semibold text-ink">
+                  Condition *
+                </legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['new_sealed', 'New, sealed', 'supplier-condition-sealed'],
+                      ['new_open', 'New, opened', 'supplier-condition-open'],
+                    ] as const
+                  ).map(([val, lbl, tid]) => (
+                    <label
+                      key={val}
+                      className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold transition-colors ${
+                        condition === val
+                          ? 'border-brand bg-selected text-brand'
+                          : 'border-line bg-raised text-muted-foreground hover:bg-hover'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="condition"
+                        value={val}
+                        checked={condition === val}
+                        onChange={() => setCondition(val)}
+                        data-testid={tid}
+                        className="visually-hidden"
+                      />
+                      <span>{lbl}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="partNumberConfirmed">
+                  Part number printed on the item *
+                </Label>
+                <Input
+                  id="partNumberConfirmed"
+                  type="text"
+                  required
+                  value={partNumberConfirmed}
+                  onChange={(e) => setPartNumberConfirmed(e.target.value)}
+                  data-testid="supplier-part-number"
+                  className="font-mono"
+                />
+                {fieldErrors.partNumberConfirmed ? (
+                  <p className="text-xs text-danger-text">
+                    {fieldErrors.partNumberConfirmed}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="quantityAvailable">Qty available *</Label>
+                  <Input
+                    id="quantityAvailable"
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={quantityAvailable}
+                    onChange={(e) => setQuantityAvailable(e.target.value)}
+                    data-testid="supplier-qty"
+                  />
+                  {Number.isFinite(qtyNum) &&
+                  qtyNum > 0 &&
+                  qtyNum < initialView.part.quantity ? (
+                    <p className="text-xs text-ink bg-signal-yellow/40 px-2 py-1">
+                      Buyer asked for {initialView.part.quantity}. Offering{' '}
+                      {qtyNum}.
+                    </p>
+                  ) : null}
+                  {fieldErrors.quantityAvailable ? (
+                    <p className="text-xs text-danger-text">
+                      {fieldErrors.quantityAvailable}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="unitPriceInr">Price / piece (Rs) *</Label>
+                  <Input
+                    id="unitPriceInr"
+                    type="text"
+                    inputMode="decimal"
+                    required
+                    value={unitPriceInr}
+                    onChange={(e) => setUnitPriceInr(e.target.value)}
+                    data-testid="supplier-price"
+                  />
+                  {fieldErrors.unitPriceInr ? (
+                    <p className="text-xs text-danger-text">
+                      {fieldErrors.unitPriceInr}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="readyByLocal">Ready by (IST) *</Label>
+                <Input
+                  id="readyByLocal"
+                  type="datetime-local"
+                  required
+                  value={readyByLocal}
+                  onChange={(e) => setReadyByLocal(e.target.value)}
+                  data-testid="supplier-ready-by"
+                  className="font-mono"
+                />
+                {fieldErrors.readyByLocal ? (
+                  <p className="text-xs text-danger-text">
+                    {fieldErrors.readyByLocal}
+                  </p>
+                ) : null}
+              </div>
+
+              <fieldset className="space-y-1.5">
+                <legend className="text-sm font-semibold text-ink">
+                  Handover *
+                </legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['pickup', 'Hold for pickup', 'supplier-delivery-pickup'],
+                      ['delivery', 'I can deliver', 'supplier-delivery-deliver'],
+                    ] as const
+                  ).map(([val, lbl, tid]) => (
+                    <label
+                      key={val}
+                      className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold transition-colors ${
+                        deliveryMode === val
+                          ? 'border-brand bg-selected text-brand'
+                          : 'border-line bg-raised text-muted-foreground hover:bg-hover'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="deliveryMode"
+                        value={val}
+                        checked={deliveryMode === val}
+                        onChange={() => setDeliveryMode(val)}
+                        data-testid={tid}
+                        className="visually-hidden"
+                      />
+                      <span>{lbl}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <PhotoPicker
+                kind="offer"
+                token={token}
+                label="Photo of the actual item and label *"
+                hint={STRINGS.supplier.photoHint}
+                initialUrl={initialView.myResponse?.photoUrl}
+                initialPath={initialView.myResponse?.photoPath}
+                testId="supplier-photo-input"
+                onStateChange={setPhotoState}
+              />
+              {fieldErrors.photoPath ? (
+                <p className="text-xs font-medium text-danger-text">
+                  Add a photo of the actual item
+                </p>
+              ) : null}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="notes">Notes (optional)</Label>
+                <Textarea
+                  id="notes"
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  data-testid="supplier-notes"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={isPending || photoState.busy}
+                  data-testid="supplier-submit"
+                  className="w-full"
+                >
+                  {isPending ? (
+                    <>
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <span>Send confirmation</span>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowForm(false)}
+                  className="w-full"
+                >
+                  Go back
+                </Button>
+              </div>
+            </form>
+          ) : null}
+        </CardContent>
+      </Card>
     </div>
   );
 }

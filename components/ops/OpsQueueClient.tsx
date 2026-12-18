@@ -5,16 +5,29 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
-  Clock,
+  ChevronRight,
   MapPin,
   Plus,
   Search,
   Sparkles,
+  Truck,
 } from 'lucide-react';
 import { SampleBadge } from '@/components/common/DemoBanner';
 import { OpsShell } from '@/components/common/OpsShell';
 import { StatusChip } from '@/components/common/StatusChip';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import {
   CATEGORIES,
   type OpsQueueFilters,
@@ -225,99 +238,180 @@ export function OpsQueueClient({
       </div>
 
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Greeting & Actions Row */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Operations / Queue
-            </p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Command Centre
+            <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[26px]">
+              Operations Dashboard
             </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {visibleRows.length} active in view · {waitingCount} sourcing ·{' '}
+              {offersReadyCount} offers ready
+            </p>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <select
+              aria-label="Status filter"
+              data-testid="ops-filter-status"
+              value={initialFilters.statusGroup ?? 'open'}
+              onChange={(e) =>
+                updateUrl({
+                  statusGroup: e.target.value as OpsQueueFilters['statusGroup'],
+                })
+              }
+              className="h-9 rounded-lg border border-line bg-raised px-3 text-xs font-medium text-ink shadow-xs"
+            >
+              <option value="open">Open requests</option>
+              <option value="needs_action">Needs action</option>
+              <option value="closed">Closed</option>
+              <option value="all">All statuses</option>
+            </select>
+
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/new" target="_blank" />}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>New request</span>
+            </Button>
+
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               onClick={() => setAddSupplierOpen(true)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
             >
-              <Plus className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
               <span>Add supplier</span>
-            </button>
-            <Link
-              href="/new"
-              target="_blank"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 text-sm font-semibold text-white hover:bg-[#1E40AF]"
+            </Button>
+
+            <Button
+              size="sm"
+              variant="ghost"
+              nativeButton={false}
+              render={<Link href="/ops/dispatch" />}
             >
-              <span>New buyer request</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+              <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Dispatch</span>
+            </Button>
           </div>
         </div>
 
-        {/* KPI strip */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* 4-Column Metric Strip */}
+        <div className="grid grid-cols-2 divide-y divide-hairline rounded-xl border border-hairline bg-raised shadow-xs lg:grid-cols-4 lg:divide-x lg:divide-y-0">
           <button
             type="button"
             onClick={() => updateUrl({ statusGroup: 'needs_action' })}
-            className="rounded-2xl bg-[#1D4ED8] p-4 text-left text-white shadow-xs transition-transform hover:-translate-y-0.5"
+            className="p-4 text-left transition-colors hover:bg-hover sm:p-5"
           >
-            <div className="flex items-center justify-between text-xs font-semibold text-blue-100">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Needs Action</span>
-              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <AlertTriangle
+                className={`h-3.5 w-3.5 ${needsActionRows.length > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}
+                aria-hidden="true"
+              />
             </div>
-            <div className="mt-2 font-mono text-3xl font-extrabold">
-              {String(needsActionRows.length).padStart(2, '0')}
+            <div
+              className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
+                needsActionRows.length > 0 ? 'text-amber-600' : 'text-ink'
+              }`}
+            >
+              {needsActionRows.length}
             </div>
-            <div className="mt-1 text-[11px] text-blue-100">
+            <div className="mt-1 text-xs text-muted-foreground">
               &gt;5m new or &gt;15m unaccepted
             </div>
           </button>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <div className="p-4 sm:p-5">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>In View</span>
-              <Sparkles className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-link" aria-hidden="true" />
             </div>
-            <div className="mt-2 font-mono text-3xl font-extrabold text-slate-900">
-              {String(visibleRows.length).padStart(2, '0')}
+            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
+              {visibleRows.length}
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Filtered requests
+            <div className="mt-1 text-xs text-muted-foreground">
+              Filtered queue items
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <div className="p-4 sm:p-5">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Waiting for Suppliers</span>
-              <Clock className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <span className="font-mono text-[11px] text-muted-foreground">
+                Sourcing
+              </span>
             </div>
-            <div className="mt-2 font-mono text-3xl font-extrabold text-slate-900">
-              {String(waitingCount).padStart(2, '0')}
+            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
+              {waitingCount}
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Actively sourcing
+            <div className="mt-1 text-xs text-muted-foreground">
+              Awaiting stock confirmation
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <div className="p-4 sm:p-5">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Offers Ready</span>
-              <Sparkles className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              <span className="font-mono text-[11px] text-success-text">
+                Ready
+              </span>
             </div>
-            <div className="mt-2 font-mono text-3xl font-extrabold text-slate-900">
-              {String(offersReadyCount).padStart(2, '0')}
+            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
+              {offersReadyCount}
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Awaiting buyer accept
+            <div className="mt-1 text-xs text-muted-foreground">
+              Awaiting buyer acceptance
             </div>
           </div>
         </div>
 
-        {/* Main split: Queue Table + Needs Attention */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs xl:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <search className="flex flex-1 flex-wrap items-center gap-2">
+        {/* Asymmetric 2-Column Body */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
+          {/* Left Column: Active Request Queue */}
+          <Card className="flex h-full flex-col py-0">
+            <CardContent className="flex flex-1 flex-col justify-between p-5 space-y-4">
+              <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-base font-bold text-ink">
+                  Request Queue
+                </h2>
+
+                <div className="inline-flex rounded-lg border border-hairline bg-panel p-0.5">
+                  {(
+                    [
+                      ['all', 'All'],
+                      ['now', 'Now'],
+                      ['today', 'Today'],
+                      ['this_week', 'Week'],
+                    ] as const
+                  ).map(([val, lbl]) => {
+                    const active = (initialFilters.urgency ?? 'all') === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() =>
+                          updateUrl({
+                            urgency: val as OpsQueueFilters['urgency'],
+                          })
+                        }
+                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                          active
+                            ? 'bg-raised text-ink shadow-xs'
+                            : 'text-muted-foreground hover:text-ink'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -326,161 +420,108 @@ export function OpsQueueClient({
                   className="relative min-w-[200px] flex-1"
                 >
                   <Search
-                    className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                    className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <input
+                  <Input
                     type="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search ref, part or area"
+                    placeholder="Search ref, part or area..."
                     aria-label="Search requests"
-                    className="min-h-10 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm text-slate-900"
+                    className="h-8 pl-8 text-xs"
                   />
                 </form>
 
-                <select
-                  aria-label="Status filter"
-                  data-testid="ops-filter-status"
-                  value={initialFilters.statusGroup ?? 'open'}
-                  onChange={(e) =>
-                    updateUrl({
-                      statusGroup: e.target.value as OpsQueueFilters['statusGroup'],
-                    })
-                  }
-                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800"
-                >
-                  <option value="open">Open</option>
-                  <option value="needs_action">Needs action</option>
-                  <option value="closed">Closed</option>
-                  <option value="all">All</option>
-                </select>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-hairline bg-panel px-2.5 text-xs font-medium text-ink">
+                    <Checkbox
+                      data-testid="ops-include-sample"
+                      checked={initialFilters.includeSample !== false}
+                      onCheckedChange={(checked) =>
+                        updateUrl({ includeSample: Boolean(checked) })
+                      }
+                    />
+                    <span>Sample</span>
+                  </label>
 
-                <select
-                  aria-label="Urgency filter"
-                  data-testid="ops-filter-urgency"
-                  value={initialFilters.urgency ?? 'all'}
-                  onChange={(e) =>
-                    updateUrl({
-                      urgency: e.target.value as OpsQueueFilters['urgency'],
-                    })
-                  }
-                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800"
-                >
-                  <option value="all">All urgency</option>
-                  <option value="now">Now</option>
-                  <option value="today">Today</option>
-                  <option value="this_week">This week</option>
-                </select>
-
-                <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800">
-                  <input
-                    type="checkbox"
-                    data-testid="ops-include-sample"
-                    checked={initialFilters.includeSample !== false}
-                    onChange={(e) =>
-                      updateUrl({ includeSample: e.target.checked })
-                    }
-                    className="h-4 w-4 accent-[#1D4ED8]"
-                  />
-                  <span>Include sample</span>
-                </label>
-
-                {areaFilter ? (
-                  <button
-                    type="button"
-                    onClick={() => setAreaFilter(null)}
-                    className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-[#1D4ED8]"
-                  >
-                    Area: {areaFilter} ×
-                  </button>
-                ) : null}
-              </search>
-            </div>
-
-            {visibleRows.length === 0 ? (
-              <div
-                data-testid="ops-empty"
-                className="py-12 text-center text-sm text-slate-600"
-              >
-                <p className="font-semibold text-slate-800">
-                  {STRINGS.ops.empty}
-                </p>
-                <Link
-                  href="/new"
-                  target="_blank"
-                  className="mt-2 inline-block text-xs font-semibold text-[#1D4ED8] hover:underline"
-                >
-                  Open buyer request form in new tab
-                </Link>
+                  {areaFilter ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setAreaFilter(null)}
+                    >
+                      {areaFilter} ×
+                    </Button>
+                  ) : null}
+                </div>
               </div>
-            ) : (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left text-sm">
+
+              {visibleRows.length === 0 ? (
+                <div
+                  data-testid="ops-empty"
+                  className="py-10 text-center text-sm text-muted-foreground"
+                >
+                  <p className="font-semibold text-ink">{STRINGS.ops.empty}</p>
+                  <Link
+                    href="/new"
+                    target="_blank"
+                    className="mt-2 inline-block text-xs font-semibold text-link hover:underline"
+                  >
+                    Open buyer request form in new tab
+                  </Link>
+                </div>
+              ) : (
+                <Table>
                   <caption className="visually-hidden">
                     Active spare-part sourcing queue
                   </caption>
-                  <thead>
-                    <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      <th scope="col" className="py-2.5 pr-3">
-                        Age
-                      </th>
-                      <th scope="col" className="py-2.5 pr-3">
-                        Urgency
-                      </th>
-                      <th scope="col" className="py-2.5 pr-3">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-xs font-medium text-muted-foreground">
                         Part
-                      </th>
-                      <th scope="col" className="py-2.5 pr-3">
+                      </TableHead>
+                      <TableHead className="text-xs font-medium text-muted-foreground">
                         Area
-                      </th>
-                      <th scope="col" className="py-2.5 pr-3">
+                      </TableHead>
+                      <TableHead className="text-xs font-medium text-muted-foreground">
+                        Urgency
+                      </TableHead>
+                      <TableHead className="text-xs font-medium text-muted-foreground">
                         Status
-                      </th>
-                      <th scope="col" className="py-2.5 text-right">
-                        Offers
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                      </TableHead>
+                      <TableHead className="text-right text-xs font-medium text-muted-foreground">
+                        Age / Offers
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {visibleRows.map((row) => {
-                      const ageMin = (nowMs - Date.parse(row.createdAt)) / 60_000;
+                      const ageMin =
+                        (nowMs - Date.parse(row.createdAt)) / 60_000;
                       const needsAttention =
                         (row.status === 'NEW' && ageMin > 5) ||
                         (row.status === 'OFFER_RECEIVED' && ageMin > 15);
                       const urg = URGENCY_BADGE[row.urgency];
 
                       return (
-                        <tr
+                        <TableRow
                           key={row.id}
                           data-testid="ops-row"
-                          className={`transition-colors hover:bg-slate-50 ${
-                            highlightedId === row.id ? 'bg-blue-50/70' : ''
-                          }`}
+                          className={
+                            highlightedId === row.id
+                              ? 'bg-selected'
+                              : needsAttention
+                                ? 'bg-amber-50/50'
+                                : 'hover:bg-hover'
+                          }
                         >
-                          <td
-                            className={`whitespace-nowrap py-3 pr-3 font-mono text-xs ${
-                              needsAttention
-                                ? 'font-bold text-amber-700'
-                                : 'text-slate-600'
-                            }`}
-                            title={row.createdAt}
-                          >
-                            {needsAttention ? '▲ ' : ''}
-                            {formatRelativeAge(row.createdAt, nowMs)}
-                          </td>
-                          <td className="py-3 pr-3">
-                            <span
-                              className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold ${urg.cls}`}
-                            >
-                              {urg.label}
-                            </span>
-                          </td>
-                          <td className="py-3 pr-3">
+                          <TableCell>
                             <Link
                               href={`/ops/${row.id}`}
                               data-testid="ops-row-link"
-                              className="font-semibold text-[#1D4ED8] hover:underline"
+                              className="font-semibold text-ink hover:text-link hover:underline"
                             >
                               {row.partNumber ? (
                                 <span className="font-mono">
@@ -491,182 +532,225 @@ export function OpsQueueClient({
                               )}{' '}
                               × {row.quantity}
                             </Link>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                               <span className="font-mono">{row.ref}</span>
                               {row.isSample ? <SampleBadge /> : null}
                               {row.partNumber ? (
-                                <span className="truncate max-w-[220px]">
+                                <span className="max-w-[200px] truncate">
                                   · {row.partText}
                                 </span>
                               ) : null}
                             </div>
-                          </td>
-                          <td className="whitespace-nowrap py-3 pr-3 text-xs text-slate-700">
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                             {row.area}
-                          </td>
-                          <td className="whitespace-nowrap py-3 pr-3">
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              className={`h-auto border px-2 py-0.5 font-mono text-[10px] font-bold ${urg.cls}`}
+                            >
+                              {urg.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
                             <StatusChip
                               status={row.status as RequestStatus}
                               audience="operator"
                             />
-                          </td>
-                          <td className="whitespace-nowrap py-3 text-right font-mono text-xs font-semibold text-slate-800">
-                            {row.offersConfirmed} / {row.offersSent}
-                          </td>
-                        </tr>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-right font-mono text-xs">
+                            <div
+                              className={
+                                needsAttention
+                                  ? 'font-bold text-amber-700'
+                                  : 'text-ink'
+                              }
+                            >
+                              {formatRelativeAge(row.createdAt, nowMs)}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground">
+                              {row.offersConfirmed}/{row.offersSent} offers
+                            </div>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
+              )}
               </div>
-            )}
-          </section>
 
-          {/* Right Rail: Needs Attention */}
-          <aside className="space-y-4">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900">
-                  Needs Attention
-                </h2>
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-xs font-bold text-amber-800">
-                  {needsActionRows.length}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-xs text-muted-foreground">
+                <span>
+                  Showing {visibleRows.length}{' '}
+                  {visibleRows.length === 1 ? 'request' : 'requests'} · Checked{' '}
+                  {formatIstTime(new Date(nowMs).toISOString())} IST
                 </span>
+                <div className="flex items-center gap-3">
+                  <Link
+                    href="/ops/suppliers"
+                    className="font-medium text-link hover:underline"
+                  >
+                    Suppliers
+                  </Link>
+                  <Link
+                    href="/ops/dispatch"
+                    className="font-medium text-link hover:underline"
+                  >
+                    Dispatch
+                  </Link>
+                </div>
               </div>
-              {needsActionRows.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">
-                  All active requests are within response thresholds.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2.5">
-                  {needsActionRows.slice(0, 4).map((r) => (
-                    <li
-                      key={r.id}
-                      className="rounded-xl border border-amber-200 bg-amber-50/70 p-3"
-                    >
-                      <div className="flex items-center justify-between font-mono text-[11px] font-bold text-amber-900">
-                        <span>
-                          {r.status} · {formatRelativeAge(r.createdAt, nowMs)}
-                        </span>
-                        <span>{r.ref}</span>
-                      </div>
-                      <div className="mt-1 text-sm font-bold text-slate-900">
-                        {r.partNumber ?? r.partText} × {r.quantity}
-                      </div>
-                      <Link
-                        href={`/ops/${r.id}`}
-                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
-                      >
-                        <span>Open workspace</span>
-                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            </CardContent>
+          </Card>
 
-            {/* Lightweight SVG Cluster Belt Map */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900">
-                  Pune MIDC Belt
-                </h2>
-                <MapPin className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Click a pocket to filter active requests
-              </p>
-              <svg
-                viewBox="0 0 360 185"
-                role="img"
-                aria-label="Schematic map of Pune industrial belt pockets"
-                className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50"
-              >
-                <path
-                  d="M 40 155 Q 150 115 320 42"
-                  fill="none"
-                  stroke="#CBD5E1"
-                  strokeWidth="2.5"
-                  strokeDasharray="4 4"
-                />
-                <path
-                  d="M 75 65 Q 160 90 225 112"
-                  fill="none"
-                  stroke="#CBD5E1"
-                  strokeWidth="2"
-                />
-                {CLUSTERS.map((c) => {
-                  const count = initialRows.filter((r) =>
-                    r.area.toLowerCase().includes(c.name.toLowerCase()),
-                  ).length;
-                  const active = areaFilter === c.name;
-                  return (
-                    <g
-                      key={c.name}
-                      onClick={() =>
-                        setAreaFilter(active ? null : c.name)
-                      }
-                      className="cursor-pointer"
-                    >
-                      <rect
-                        x={c.x - 42}
-                        y={c.y - 13}
-                        width={84}
-                        height={24}
-                        rx={12}
-                        fill={active || count > 0 ? '#1D4ED8' : '#FFFFFF'}
-                        stroke={active || count > 0 ? '#1E40AF' : '#94A3B8'}
-                      />
-                      <text
-                        x={c.x}
-                        y={c.y + 3}
-                        textAnchor="middle"
-                        fontSize="9.5"
-                        fontWeight="700"
-                        fill={active || count > 0 ? '#FFFFFF' : '#0B1220'}
+          {/* Right Column: SLA Alerts, Industrial Pockets, Recent Activity */}
+          <aside className="space-y-6">
+            {needsActionRows.length > 0 ? (
+              <Card className="border-amber-200 bg-amber-50/40 py-0">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-base font-bold text-ink">
+                      Needs Attention
+                    </h2>
+                    <Badge className="border-amber-300 bg-amber-100 font-mono text-xs font-bold text-amber-900">
+                      {needsActionRows.length}
+                    </Badge>
+                  </div>
+                  <ul className="mt-3 space-y-2">
+                    {needsActionRows.slice(0, 3).map((r) => (
+                      <li
+                        key={r.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-raised px-3 py-2"
                       >
-                        {c.name.split('-')[0]} · {count}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            </section>
-
-            {/* Recent Activity */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h2 className="text-sm font-bold text-slate-900">
-                Recent Activity
-              </h2>
-              {initialActivity.length === 0 ? (
-                <p className="mt-2 text-xs text-slate-500">No recent events.</p>
-              ) : (
-                <ul className="mt-3 space-y-2.5">
-                  {initialActivity.map((ev) => (
-                    <li
-                      key={ev.id}
-                      className="flex items-start justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate font-medium text-slate-800">
-                          {ev.label}
+                        <div className="min-w-0">
+                          <Link
+                            href={`/ops/${r.id}`}
+                            className="block truncate text-xs font-semibold text-ink hover:text-link hover:underline"
+                          >
+                            {r.partNumber ?? r.partText} × {r.quantity}
+                          </Link>
+                          <div className="font-mono text-[11px] text-amber-800">
+                            {r.ref} · {formatRelativeAge(r.createdAt, nowMs)}
+                          </div>
                         </div>
-                        <Link
-                          href={`/ops/${ev.requestId}`}
-                          className="font-mono text-[11px] text-[#1D4ED8] hover:underline"
+                        <ChevronRight
+                          className="h-4 w-4 shrink-0 text-amber-700"
+                          aria-hidden="true"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            ) : null}
+
+            <Card className="py-0">
+              <CardContent className="p-5">
+                <h2 className="font-display text-base font-bold text-ink">
+                  Industrial Pockets
+                </h2>
+                <ul className="mt-3 grid grid-cols-2 gap-2">
+                  {CLUSTERS.map((c) => {
+                    const count = initialRows.filter((r) =>
+                      r.area.toLowerCase().includes(c.name.toLowerCase()),
+                    ).length;
+                    const active = areaFilter === c.name;
+                    return (
+                      <li key={c.name}>
+                        <button
+                          type="button"
+                          onClick={() => setAreaFilter(active ? null : c.name)}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                            active
+                              ? 'border-brand bg-selected text-brand'
+                              : 'border-hairline bg-panel/60 hover:bg-hover'
+                          }`}
                         >
-                          {ev.ref}
-                        </Link>
-                      </div>
-                      <span className="shrink-0 font-mono text-[11px] text-slate-500">
-                        {formatIstTime(ev.at)}
-                      </span>
-                    </li>
-                  ))}
+                          <div className="flex items-center gap-2 min-w-0">
+                            <MapPin
+                              className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-semibold text-ink">
+                                {c.name.split('-')[0]}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {count} active
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronRight
+                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
-              )}
-            </section>
+              </CardContent>
+            </Card>
+
+            <Card className="py-0">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-base font-bold text-ink">
+                    Recent Activity
+                  </h2>
+                  <Link
+                    href="/ops/metrics"
+                    className="text-xs font-medium text-link hover:underline"
+                  >
+                    Metrics
+                  </Link>
+                </div>
+
+                {initialActivity.length === 0 ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    No recent events.
+                  </p>
+                ) : (
+                  <ul className="mt-3 divide-y divide-hairline">
+                    {initialActivity.slice(0, 6).map((ev) => {
+                      const dotColor =
+                        ev.type === 'OFFER_CONFIRMED' ||
+                        ev.type === 'OFFER_ACCEPTED'
+                          ? 'bg-emerald-600'
+                          : ev.type === 'OUTCOME_MISMATCH'
+                            ? 'bg-red-600'
+                            : 'bg-amber-500';
+
+                      return (
+                        <li
+                          key={ev.id}
+                          className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <Link
+                              href={`/ops/${ev.requestId}`}
+                              className="block truncate font-semibold text-ink hover:text-link hover:underline"
+                            >
+                              {ev.label}
+                            </Link>
+                            <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                              {ev.ref}
+                            </div>
+                          </div>
+                          <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${dotColor}`}
+                            />
+                            <span>{formatIstTime(ev.at)}</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
           </aside>
         </div>
       </div>
@@ -676,7 +760,7 @@ export function OpsQueueClient({
         ref={addDialogRef}
         aria-labelledby="add-sup-title"
         onClose={() => setAddSupplierOpen(false)}
-        className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
+        className="m-auto w-[min(92vw,28rem)] rounded-xl border border-hairline bg-raised p-6 text-ink shadow-md"
       >
         <h1 id="add-sup-title" className="text-lg font-bold">
           Add supplier

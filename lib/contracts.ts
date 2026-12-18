@@ -641,3 +641,130 @@ export type OpsQueueFilters = {
   includeSample?: boolean;
   search?: string;
 };
+
+export const LookupRequestSchema = z.object({
+  ref: z.string().trim().min(3, 'Enter your request reference').max(32),
+  phone: z
+    .string()
+    .transform(normalizeIndianPhone)
+    .refine((v) => INDIAN_PHONE_RE.test(v), {
+      message: 'Enter a valid 10-digit Indian mobile number',
+    }),
+});
+
+export type LookupRequestInput = z.infer<typeof LookupRequestSchema>;
+
+export const PublicSupplierRegisterSchema = z.object({
+  website: z.string().max(0).optional().default(''),
+  name: z.string().trim().min(2, 'Enter shop or company name').max(120),
+  type: z.enum(['dealer', 'repair_shop', 'factory']),
+  contactName: z.string().trim().min(2, 'Enter contact person name').max(80),
+  phone: z
+    .string()
+    .transform(normalizeIndianPhone)
+    .refine((v) => INDIAN_PHONE_RE.test(v), {
+      message: 'Enter a valid 10-digit Indian mobile number',
+    }),
+  area: z.string().trim().min(2, 'Enter MIDC / locality area').max(80),
+  address: z.string().trim().max(240).optional(),
+  categories: z.array(z.enum(CATEGORIES)).min(1, 'Select at least one category'),
+  brands: z.array(z.string().trim().min(1).max(60)).default([]),
+});
+
+export type PublicSupplierRegisterInput = z.infer<
+  typeof PublicSupplierRegisterSchema
+>;
+
+export type OpsSupplierDirectoryRow = OpsSupplierRow & {
+  contactName?: string;
+  verifiedAt?: string;
+  verificationNote?: string;
+  offersSent: number;
+  offersConfirmed: number;
+  createdAt: string;
+};
+
+export type DeliveryStatus = 'assigned' | 'picked_up' | 'delivered';
+
+export const AssignRunnerSchema = z.object({
+  requestId: z.string().uuid(),
+  runnerName: z.string().trim().min(2, 'Enter runner name').max(80),
+  runnerPhone: z
+    .string()
+    .transform(normalizeIndianPhone)
+    .refine((v) => INDIAN_PHONE_RE.test(v), {
+      message: 'Enter a valid 10-digit Indian mobile number',
+    }),
+  vehicleInfo: z.string().trim().max(60).optional(),
+  notes: z.string().trim().max(300).optional(),
+});
+
+export type AssignRunnerInput = z.infer<typeof AssignRunnerSchema>;
+
+export const RunnerUpdateSchema = z.object({
+  token: z.string().regex(TOKEN_RE, 'Invalid runner token'),
+  action: z.enum(['picked_up', 'delivered']),
+  notes: z.string().trim().max(300).optional(),
+});
+
+export type RunnerUpdateInput = z.infer<typeof RunnerUpdateSchema>;
+
+export type OpsDispatchRow = {
+  requestId: string;
+  ref: string;
+  requestStatus: RequestStatus;
+  partText: string;
+  partNumber?: string;
+  quantity: number;
+  neededBy: string;
+  supplierName: string;
+  supplierArea: string;
+  supplierPhoneDigits?: string;
+  buyerPlant: string;
+  buyerContact: string;
+  buyerArea: string;
+  buyerPhoneDigits: string;
+  deliveryMode: DeliveryMode;
+  readyBy: string;
+  delivery?: {
+    id: string;
+    runnerName: string;
+    runnerPhoneDigits: string;
+    vehicleInfo?: string;
+    status: DeliveryStatus;
+    pickupAt?: string;
+    deliveredAt?: string;
+    notes?: string;
+  };
+};
+
+export type DeliveryPassView = {
+  ref: string;
+  deliveryStatus: DeliveryStatus;
+  requestStatus: RequestStatus;
+  runnerName: string;
+  vehicleInfo?: string;
+  part: {
+    text: string;
+    manufacturer?: string;
+    partNumber?: string;
+    quantity: number;
+    photoUrl?: string;
+    readyBy: string;
+    deliveryMode: DeliveryMode;
+  };
+  pickup: {
+    supplierName: string;
+    area: string;
+    phoneDigits?: string;
+  };
+  dropoff: {
+    plantName: string;
+    contactName: string;
+    area: string;
+    phoneDigits?: string;
+  };
+  pickupAt?: string;
+  deliveredAt?: string;
+  notes?: string;
+};

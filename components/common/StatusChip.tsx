@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  CircleDot,
   Clock,
   PackageCheck,
   Search,
@@ -8,6 +9,7 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import type { OfferStatus, RequestStatus } from '@/lib/contracts';
 
 const REQUEST_STYLE: Record<
@@ -79,19 +81,22 @@ const REQUEST_STYLE: Record<
 export function StatusChip({
   status,
   audience = 'buyer',
+  testId,
 }: {
   status: RequestStatus;
   audience?: 'buyer' | 'operator';
+  testId?: string;
 }) {
   const cfg = REQUEST_STYLE[status] ?? REQUEST_STYLE.NEW;
-  const Icon = cfg.icon;
+  const Icon = cfg.icon ?? CircleDot;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${cfg.cls}`}
+    <Badge
+      data-testid={testId}
+      className={`h-auto border px-2.5 py-0.5 text-xs font-semibold ${cfg.cls}`}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{audience === 'operator' ? cfg.operator : cfg.buyer}</span>
-    </span>
+    </Badge>
   );
 }
 
@@ -108,10 +113,8 @@ const OFFER_STYLE: Record<OfferStatus, { label: string; cls: string }> = {
 export function OfferStatusChip({ status }: { status: OfferStatus }) {
   const cfg = OFFER_STYLE[status] ?? OFFER_STYLE.requested;
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${cfg.cls}`}
-    >
+    <Badge className={`h-auto border px-2 py-0.5 text-xs font-semibold ${cfg.cls}`}>
       {cfg.label}
-    </span>
+    </Badge>
   );
 }

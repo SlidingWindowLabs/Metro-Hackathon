@@ -8,10 +8,27 @@ export const metadata: Metadata = {
   title: 'Request an urgent part',
 };
 
-export default function NewRequestPage() {
+export default async function NewRequestPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    part?: string;
+    brand?: string;
+    desc?: string;
+    cat?: string;
+  }>;
+}) {
+  const sp = await searchParams;
   return (
-    <PublicShell>
-      <RequestForm />
+    <PublicShell desktop sidebar compact>
+      <RequestForm
+        initialPrefill={{
+          partNumber: sp.part,
+          manufacturer: sp.brand,
+          partText: sp.desc,
+          category: sp.cat,
+        }}
+      />
     </PublicShell>
   );
 }

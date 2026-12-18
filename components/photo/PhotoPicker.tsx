@@ -2,6 +2,8 @@
 
 import { useId, useRef, useState } from 'react';
 import { Camera, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
@@ -52,6 +54,7 @@ export function PhotoPicker({
   initialPath,
   testId = 'photo-input',
   removeTestId = 'photo-remove',
+  compact = false,
   onStateChange,
 }: {
   kind: 'request' | 'offer' | 'ops';
@@ -64,6 +67,7 @@ export function PhotoPicker({
   initialPath?: string;
   testId?: string;
   removeTestId?: string;
+  compact?: boolean;
   onStateChange: (state: {
     path?: string;
     busy: boolean;
@@ -170,11 +174,11 @@ export function PhotoPicker({
   }
 
   return (
-    <div className="space-y-2">
-      <label htmlFor={inputId} className="block text-sm font-semibold text-slate-900">
-        {label}
-      </label>
-      {hint ? <p className="text-xs text-slate-600">{hint}</p> : null}
+    <div className="space-y-1.5">
+      <Label htmlFor={inputId}>{label}</Label>
+      {hint && !compact ? (
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      ) : null}
 
       <input
         ref={inputRef}
@@ -194,24 +198,26 @@ export function PhotoPicker({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 hover:border-[#1D4ED8] hover:bg-blue-50/40"
+          className={`flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line bg-panel px-3 text-sm font-semibold text-link transition-colors hover:border-brand hover:bg-selected ${
+            compact ? 'min-h-10 py-2' : 'min-h-14 py-3'
+          }`}
         >
-          <Camera className="h-5 w-5 text-[#1D4ED8]" aria-hidden="true" />
+          <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Take or choose a photo</span>
         </button>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <div className="rounded-lg border border-hairline bg-panel p-2.5">
           <div className="flex items-center gap-3">
             {/* Plain img element per SDD 5.7 (never next/image for user uploads) */}
             <img
               src={previewUrl}
               alt="Selected part preview"
-              width={72}
-              height={72}
-              className="h-18 w-18 rounded-lg border border-slate-200 object-cover"
+              width={56}
+              height={56}
+              className={`${compact ? 'h-12 w-12' : 'h-16 w-16'} rounded-md border border-hairline object-cover`}
             />
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-slate-800">
+              <div className="text-xs font-semibold text-ink">
                 {status === 'compressing'
                   ? 'Compressing photo...'
                   : status === 'uploading'
@@ -221,31 +227,33 @@ export function PhotoPicker({
                       : 'Upload failed'}
               </div>
               {status === 'compressing' || status === 'uploading' ? (
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-hover">
                   <div
-                    className="h-full bg-[#1D4ED8] transition-all"
+                    className="h-full bg-brand transition-all"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
               ) : null}
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => inputRef.current?.click()}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Replace</span>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="destructive"
+                  size="xs"
                   data-testid={removeTestId}
                   onClick={handleRemove}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-red-200 px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Remove photo</span>
-                </button>
+                  <span>Remove</span>
+                </Button>
               </div>
             </div>
           </div>
@@ -255,7 +263,7 @@ export function PhotoPicker({
       {errorMsg ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+          className="flex items-center justify-between gap-2 border border-danger bg-danger px-3 py-2 text-xs text-on-signal"
         >
           <span>{errorMsg}</span>
           {lastFile ? (
