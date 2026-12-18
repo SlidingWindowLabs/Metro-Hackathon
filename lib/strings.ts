@@ -2,7 +2,6 @@ export const STRINGS = {
   common: {
     brand: 'Missing Spare Part',
     opsBrand: 'Missing Part Ops',
-    demoBanner: 'Demo: sample data may be shown. No payments are taken.',
     sample: 'SAMPLE',
     tryAgain: 'Try again',
     refresh: 'Refresh',
@@ -18,8 +17,6 @@ export const STRINGS = {
       'Tell us what stopped your line. We check nearby dealers and repair shops for confirmed stock with photos, and you choose an offer.',
     cta: 'Request a part',
     operatorLink: 'Operator sign in',
-    disclaimer:
-      'This is a demo. No payments are taken through this app. The supplier is the seller of record and supplier warranty terms apply.',
   },
   newRequest: {
     title: 'Request an urgent part',

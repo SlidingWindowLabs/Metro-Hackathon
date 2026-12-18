@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Wrench } from 'lucide-react';
-import { DemoBanner } from '@/components/common/DemoBanner';
 import { STRINGS } from '@/lib/strings';
 
 export function PublicShell({
@@ -20,7 +19,6 @@ export function PublicShell({
       >
         Skip to content
       </a>
-      <DemoBanner />
       {showHeader ? (
         <header className="border-b border-slate-200/80 bg-white">
           <div
@@ -48,11 +46,6 @@ export function PublicShell({
       >
         {children}
       </main>
-      <footer className="border-t border-slate-200/80 bg-white/70 py-4 text-center text-xs text-slate-500">
-        <div className={`mx-auto ${maxWidth} px-4`}>
-          {STRINGS.home.disclaimer}
-        </div>
-      </footer>
     </div>
   );
 }
