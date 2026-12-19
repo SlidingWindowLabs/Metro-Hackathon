@@ -237,7 +237,10 @@ export function PublicShell({
             {children}
           </main>
 
-
+          <footer className="border-t border-hairline bg-panel px-5 py-3 text-center text-[11px] text-muted-foreground">
+            Demo platform — sample data is marked SAMPLE. No sale is made through
+            this app; warranty and returns follow the supplier&apos;s terms.
+          </footer>
         </div>
       </div>
     </div>

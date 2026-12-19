@@ -33,7 +33,7 @@ export async function getRunnerPassView(
   }
 
   const tokenHash = hashToken(token);
-  const { data: delRaw, error: delErr } = await (admin as any)
+  const { data: delRaw, error: delErr } = await admin
     .from('deliveries')
     .select(
       'id, request_id, offer_id, runner_name, runner_phone, vehicle_info, status, pickup_at, delivered_at, notes',

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
+import { SampleBadge } from '@/components/common/DemoBanner';
 
 import { OfferStatusChip, StatusChip } from '@/components/common/StatusChip';
 import { OpsShell } from '@/components/common/OpsShell';
@@ -304,7 +305,7 @@ export function OpsWorkspaceClient({
             <div data-testid="detail-status">
               <StatusChip status={detail.status} audience="operator" />
             </div>
-            {detail.isSample }
+            {detail.isSample ? <SampleBadge /> : null}
           </div>
 
           <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 border border-hairline bg-raised px-3 text-xs font-semibold text-slate-700">
@@ -499,7 +500,7 @@ export function OpsWorkspaceClient({
                             <div>
                               <div className="font-semibold text-slate-900">
                                 {s.name}{' '}
-                                {s.isSample}
+                                {s.isSample ? <SampleBadge /> : null}
                               </div>
                               <div className="text-xs text-slate-500">
                                 {s.area} · {s.type.replace('_', ' ')}
@@ -849,7 +850,7 @@ export function OpsWorkspaceClient({
                         detail.buyer.phoneDigits,
                         buildPickupDetailsMessage({
                           supplierName: confirmedOffer.supplierName,
-                          supplierArea: detail.buyer.area,
+                          supplierArea: confirmedOffer.supplierArea ?? 'Pune MIDC',
                           readyBy: confirmedOffer.readyBy
                             ? formatIstDateTime(confirmedOffer.readyBy)
                             : 'today',

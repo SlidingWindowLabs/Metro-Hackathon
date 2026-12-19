@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { AlertCircle, Download } from 'lucide-react';
+import { SampleBadge } from '@/components/common/DemoBanner';
 import { OpsShell } from '@/components/common/OpsShell';
 import { StatusChip } from '@/components/common/StatusChip';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -285,7 +286,7 @@ export function OpsMetricsClient({
                     {summary.rows.map((r) => (
                       <TableRow key={r.ref} data-testid="metrics-row">
                         <TableCell className="font-mono text-xs font-bold">
-                          {r.ref} {r.isSample }
+                          {r.ref} {r.isSample ? <SampleBadge /> : null}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {formatIstDateTime(r.createdAt)}

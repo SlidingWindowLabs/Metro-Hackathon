@@ -487,6 +487,7 @@ export type OpsOfferRow = {
   id: string;
   supplierId: string;
   supplierName: string;
+  supplierArea?: string;
   supplierPhoneDigits?: string;
   status: OfferStatus;
   source?: OfferSource;

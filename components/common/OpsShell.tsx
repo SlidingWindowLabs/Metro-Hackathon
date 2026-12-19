@@ -139,25 +139,6 @@ export function OpsShell({
                   </Tooltip>
                 );
               })}
-
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Link
-                      href="/ops/metrics"
-                      aria-label="Metrics"
-                      className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-                        pathname.startsWith('/ops/metrics')
-                          ? 'bg-selected text-brand'
-                          : 'text-muted-foreground hover:bg-hover hover:text-ink'
-                      }`}
-                    />
-                  }
-                >
-                  <BarChart3 className="h-[18px] w-[18px]" aria-hidden="true" />
-                </TooltipTrigger>
-                <TooltipContent side="right">Metrics</TooltipContent>
-              </Tooltip>
             </nav>
           </div>
 

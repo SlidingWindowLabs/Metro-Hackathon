@@ -98,7 +98,7 @@ export function RequestLookupClient() {
                   required
                   value={refCode}
                   onChange={(e) => setRefCode(e.target.value)}
-                  placeholder="e.g. MSP-0142"
+                  placeholder="e.g. MP-7K4Q2"
                   className="font-mono uppercase"
                 />
               </div>

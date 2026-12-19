@@ -233,21 +233,16 @@ export async function lookupBuyerRequestAction(
     }
 
     const { token, hash } = newToken();
-    const { error: updErr } = await admin
-      .from('requests')
-      .update({ token_hash: hash })
-      .eq('id', req.id);
+    const { error: updErr } = await admin.rpc('replace_token', {
+      p_kind: 'request',
+      p_id: req.id,
+      p_new_hash: hash,
+      p_actor: 'buyer',
+    });
 
     if (updErr) {
       return fail('internal', 'Unable to open tracking link right now.');
     }
-
-    await admin.from('events').insert({
-      request_id: req.id,
-      type: 'LINK_REISSUED',
-      actor: 'buyer',
-      payload: { label: 'Buyer recovered tracking link via lookup' },
-    });
 
     return ok({ redirectUrl: `/r/${token}` });
   });

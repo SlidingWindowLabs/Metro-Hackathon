@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
+import { SampleBadge } from '@/components/common/DemoBanner';
 import { StatusChip } from '@/components/common/StatusChip';
 import { usePoll } from '@/components/common/use-poll';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -254,11 +255,14 @@ export function BuyerTrackingClient({
             <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
               Request {view.ref}
             </h1>
-            <StatusChip
-              status={view.status}
-              audience="buyer"
-              testId="request-status"
-            />
+            <div className="flex items-center gap-2">
+              {view.isSample ? <SampleBadge /> : null}
+              <StatusChip
+                status={view.status}
+                audience="buyer"
+                testId="request-status"
+              />
+            </div>
           </div>
 
           <p className="mt-3 text-base font-semibold break-words text-ink">

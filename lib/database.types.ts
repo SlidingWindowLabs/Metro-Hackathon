@@ -79,6 +79,67 @@ export type Database = {
         }
         Relationships: []
       }
+      deliveries: {
+        Row: {
+          created_at: string
+          delivered_at: string | null
+          id: string
+          notes: string | null
+          offer_id: string
+          pickup_at: string | null
+          request_id: string
+          runner_name: string
+          runner_phone: string
+          status: string
+          token_hash: string
+          vehicle_info: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivered_at?: string | null
+          id?: string
+          notes?: string | null
+          offer_id: string
+          pickup_at?: string | null
+          request_id: string
+          runner_name: string
+          runner_phone: string
+          status?: string
+          token_hash: string
+          vehicle_info?: string | null
+        }
+        Update: {
+          created_at?: string
+          delivered_at?: string | null
+          id?: string
+          notes?: string | null
+          offer_id?: string
+          pickup_at?: string | null
+          request_id?: string
+          runner_name?: string
+          runner_phone?: string
+          status?: string
+          token_hash?: string
+          vehicle_info?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deliveries_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliveries_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           actor: Database["public"]["Enums"]["event_actor"]

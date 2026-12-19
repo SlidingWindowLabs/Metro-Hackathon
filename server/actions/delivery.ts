@@ -10,6 +10,7 @@ import {
 } from '@/lib/contracts';
 import { guarded } from '@/server/actions/_wrap';
 import { admin } from '@/server/db/admin';
+import { env } from '@/server/env';
 import { operatorOrForbidden } from '@/server/db/session';
 import { fail, ok, zodFail } from '@/server/errors';
 import { hashToken, newToken } from '@/server/tokens';
@@ -54,7 +55,7 @@ export async function assignRunnerAction(
 
     const { token, hash } = newToken();
 
-    const { error: upsertErr } = await (admin as any)
+    const { error: upsertErr } = await admin
       .from('deliveries')
       .upsert(
         {
@@ -86,7 +87,8 @@ export async function assignRunnerAction(
     });
 
     const runnerUrl = `/d/${token}`;
-    const waText = `Pickup task for ${req.ref} (${req.part_text}). Open your delivery pass:`;
+    const fullRunnerUrl = `${env.APP_BASE_URL.replace(/\/+$/, '')}${runnerUrl}`;
+    const waText = `Pickup task for ${req.ref} (${req.part_text}). Open your delivery pass: ${fullRunnerUrl}`;
     const waUrl = `https://wa.me/91${runnerPhone}?text=${encodeURIComponent(waText)}`;
 
     return ok({ runnerUrl, waUrl });
@@ -103,7 +105,7 @@ export async function runnerUpdateStatusAction(
     const { token, action, notes } = parsed.data;
     const tokenHash = hashToken(token);
 
-    const { data: delRaw } = await (admin as any)
+    const { data: delRaw } = await admin
       .from('deliveries')
       .select('id, request_id, offer_id, status, runner_name')
       .eq('token_hash', tokenHash)
@@ -124,7 +126,7 @@ export async function runnerUpdateStatusAction(
       if (delivery.status === 'delivered') {
         return fail('conflict', 'Delivery is already completed');
       }
-      await (admin as any)
+      await admin
         .from('deliveries')
         .update({
           status: 'picked_up',
@@ -133,11 +135,14 @@ export async function runnerUpdateStatusAction(
         })
         .eq('id', delivery.id);
 
-      await admin
-        .from('requests')
-        .update({ status: 'READY' })
-        .eq('id', delivery.request_id)
-        .eq('status', 'ACCEPTED');
+      const { error: transErr } = await admin.rpc('apply_transition', {
+        p_request_id: delivery.request_id,
+        p_to: 'READY',
+        p_actor: 'operator',
+      });
+      if (transErr && transErr.message !== 'illegal_transition') {
+        return fail('conflict', 'Could not mark request as ready');
+      }
 
       await admin.from('events').insert({
         request_id: delivery.request_id,
@@ -153,7 +158,7 @@ export async function runnerUpdateStatusAction(
       return ok<{ status: DeliveryStatus }>({ status: 'picked_up' });
     }
 
-    await (admin as any)
+    await admin
       .from('deliveries')
       .update({
         status: 'delivered',
@@ -162,11 +167,14 @@ export async function runnerUpdateStatusAction(
       })
       .eq('id', delivery.id);
 
-    await admin
-      .from('requests')
-      .update({ status: 'RECEIVED', received_at: nowIso })
-      .eq('id', delivery.request_id)
-      .in('status', ['ACCEPTED', 'READY']);
+    const { error: recErr } = await admin.rpc('apply_transition', {
+      p_request_id: delivery.request_id,
+      p_to: 'RECEIVED',
+      p_actor: 'buyer',
+    });
+    if (recErr && recErr.message !== 'illegal_transition') {
+      return fail('conflict', 'Could not mark request as received');
+    }
 
     await admin.from('events').insert({
       request_id: delivery.request_id,

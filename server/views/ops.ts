@@ -215,6 +215,7 @@ export async function getOpsRequestDetail(
       id: o.id,
       supplierId: o.supplier_id,
       supplierName,
+      ...(supplier?.area ? { supplierArea: supplier.area } : {}),
       ...(phoneDigits ? { supplierPhoneDigits: phoneDigits } : {}),
       status: o.status,
       ...(o.source ? { source: o.source as OfferSource } : {}),
@@ -506,7 +507,7 @@ export async function getOpsDispatchQueue(): Promise<OpsDispatchRow[]> {
         .from('buyers')
         .select('id, plant_name, contact_name, area, phone')
         .in('id', buyerIds),
-      (admin as any)
+      admin
         .from('deliveries')
         .select(
           'id, request_id, runner_name, runner_phone, vehicle_info, status, pickup_at, delivered_at, notes',

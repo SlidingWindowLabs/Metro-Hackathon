@@ -125,7 +125,7 @@ export function OpsDispatchClient({
       setCreatedLink({
         ref: target.ref,
         runnerUrl: fullUrl,
-        waUrl: `${res.data.waUrl}${encodeURIComponent(` ${fullUrl}`)}`,
+        waUrl: res.data.waUrl,
       });
       setTarget(null);
       router.refresh();
