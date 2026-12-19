@@ -253,3 +253,49 @@ export async function revokeLink(
   if (error) return mapDbError(error);
   return ok(null);
 }
+
+export async function lookupBuyerRequest(
+  ref: string,
+  phone: string,
+): Promise<Result<{ redirectUrl: string }>> {
+  const normalizedRef = ref.toUpperCase();
+  const { data: req } = await admin
+    .from('requests')
+    .select('id, ref, buyer_id, token_revoked_at')
+    .eq('ref', normalizedRef)
+    .maybeSingle();
+
+  if (!req || req.token_revoked_at) {
+    return fail(
+      'not_found',
+      'No active request matched that reference and mobile number.',
+    );
+  }
+
+  const { data: buyer } = await admin
+    .from('buyers')
+    .select('phone')
+    .eq('id', req.buyer_id)
+    .maybeSingle();
+
+  if (!buyer || buyer.phone !== phone) {
+    return fail(
+      'not_found',
+      'No active request matched that reference and mobile number.',
+    );
+  }
+
+  const { token, hash } = newToken();
+  const { error: updErr } = await admin.rpc('replace_token', {
+    p_kind: 'request',
+    p_id: req.id,
+    p_new_hash: hash,
+    p_actor: 'buyer',
+  });
+
+  if (updErr) {
+    return fail('internal', 'Unable to open tracking link right now.');
+  }
+
+  return ok({ redirectUrl: `/r/${token}` });
+}

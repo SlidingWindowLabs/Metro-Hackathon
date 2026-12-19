@@ -18,7 +18,6 @@ import {
   type Result,
 } from '@/lib/contracts';
 import { guarded } from '@/server/actions/_wrap';
-import { admin } from '@/server/db/admin';
 import { env } from '@/server/env';
 import { fail, ok, zodFail } from '@/server/errors';
 import { hashIp, hitRateLimit } from '@/server/rate-limit';
@@ -27,9 +26,10 @@ import {
   acceptOffer,
   cancelRequest,
   createRequest,
+  lookupBuyerRequest,
   markOutcome,
 } from '@/server/services/requests';
-import { hashToken, newToken } from '@/server/tokens';
+import { hashToken } from '@/server/tokens';
 import { verifyUploaded } from '@/server/uploads';
 
 export async function createRequestAction(
@@ -211,39 +211,6 @@ export async function lookupBuyerRequestAction(
       return zodFail(parsed.error.issues);
     }
 
-    const normalizedRef = parsed.data.ref.toUpperCase();
-    const { data: req } = await admin
-      .from('requests')
-      .select('id, ref, buyer_id, token_revoked_at')
-      .eq('ref', normalizedRef)
-      .maybeSingle();
-
-    if (!req || req.token_revoked_at) {
-      return fail('not_found', 'No active request matched that reference and mobile number.');
-    }
-
-    const { data: buyer } = await admin
-      .from('buyers')
-      .select('phone')
-      .eq('id', req.buyer_id)
-      .maybeSingle();
-
-    if (!buyer || buyer.phone !== parsed.data.phone) {
-      return fail('not_found', 'No active request matched that reference and mobile number.');
-    }
-
-    const { token, hash } = newToken();
-    const { error: updErr } = await admin.rpc('replace_token', {
-      p_kind: 'request',
-      p_id: req.id,
-      p_new_hash: hash,
-      p_actor: 'buyer',
-    });
-
-    if (updErr) {
-      return fail('internal', 'Unable to open tracking link right now.');
-    }
-
-    return ok({ redirectUrl: `/r/${token}` });
+    return lookupBuyerRequest(parsed.data.ref, parsed.data.phone);
   });
 }

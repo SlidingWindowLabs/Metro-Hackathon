@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useSyncExternalStore, useTransition } from 'react';
 import { ArrowRight, Clock, Loader2, Search } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -19,27 +19,41 @@ type RecentRequestItem = {
 };
 
 const STORAGE_KEY = 'msp_recent_requests';
+const EMPTY_RECENT_RAW = '[]';
+
+function subscribeStorage(callback: () => void) {
+  window.addEventListener('storage', callback);
+  return () => window.removeEventListener('storage', callback);
+}
+
+function getRecentSnapshot(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY) ?? EMPTY_RECENT_RAW;
+  } catch {
+    return EMPTY_RECENT_RAW;
+  }
+}
 
 export function RequestLookupClient() {
   const router = useRouter();
   const [refCode, setRefCode] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [recent, setRecent] = useState<RecentRequestItem[]>([]);
-  const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        setRecent(parsed.slice(0, 8));
-      }
-    } catch {
-      // Ignore invalid local storage
+  const recentRaw = useSyncExternalStore(
+    subscribeStorage,
+    getRecentSnapshot,
+    () => EMPTY_RECENT_RAW,
+  );
+  let recent: RecentRequestItem[] = [];
+  try {
+    const parsed = JSON.parse(recentRaw);
+    if (Array.isArray(parsed)) {
+      recent = parsed.slice(0, 8);
     }
-  }, []);
+  } catch {
+    recent = [];
+  }
+  const [isPending, startTransition] = useTransition();
 
   function handleLookup(e: React.FormEvent) {
     e.preventDefault();

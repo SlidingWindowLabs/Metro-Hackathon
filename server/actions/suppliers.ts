@@ -10,11 +10,14 @@ import {
   type Result,
 } from '@/lib/contracts';
 import { guarded } from '@/server/actions/_wrap';
-import { admin } from '@/server/db/admin';
 import { operatorOrForbidden } from '@/server/db/session';
-import { fail, ok, zodFail } from '@/server/errors';
+import { fail, zodFail } from '@/server/errors';
 import { hashIp, hitRateLimit } from '@/server/rate-limit';
-import { createSupplier } from '@/server/services/suppliers';
+import {
+  createSupplier,
+  registerPublicSupplier,
+  verifySupplier,
+} from '@/server/services/suppliers';
 
 export async function createSupplierAction(
   input: CreateSupplierInput,
@@ -51,27 +54,7 @@ export async function registerPublicSupplierAction(
     const parsed = PublicSupplierRegisterSchema.safeParse(input);
     if (!parsed.success) return zodFail(parsed.error.issues);
 
-    const { data, error } = await admin
-      .from('suppliers')
-      .insert({
-        name: parsed.data.name,
-        type: parsed.data.type,
-        contact_name: parsed.data.contactName,
-        phone: parsed.data.phone,
-        area: parsed.data.area,
-        address: parsed.data.address ?? null,
-        categories: parsed.data.categories,
-        brands: parsed.data.brands,
-        is_sample: false,
-      })
-      .select('id, name')
-      .single();
-
-    if (error || !data) {
-      return fail('internal', 'Failed to register supplier');
-    }
-
-    return ok({ id: data.id, name: data.name });
+    return registerPublicSupplier(parsed.data);
   });
 }
 
@@ -83,19 +66,6 @@ export async function verifySupplierAction(
     const auth = await operatorOrForbidden();
     if (!auth.ok) return auth;
 
-    const verifiedAt = verified ? new Date().toISOString() : null;
-    const { error } = await admin
-      .from('suppliers')
-      .update({
-        verified_at: verifiedAt,
-        verification_note: verified ? 'Verified by operator' : null,
-      })
-      .eq('id', supplierId);
-
-    if (error) {
-      return fail('internal', 'Failed to update supplier verification');
-    }
-
-    return ok({ verifiedAt });
+    return verifySupplier(supplierId, verified);
   });
 }
