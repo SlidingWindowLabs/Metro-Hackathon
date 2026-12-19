@@ -10,6 +10,8 @@ import {
   LayoutGrid,
   LogOut,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Truck,
   Users,
@@ -30,6 +32,7 @@ export function OpsShell({
   const pathname = usePathname();
   const router = useRouter();
   const [quickQuery, setQuickQuery] = useState('');
+  const [expanded, setExpanded] = useState(false);
 
   const navItems = [
     { href: '/ops', label: 'Dashboard', icon: LayoutGrid, active: pathname === '/ops' },
@@ -100,24 +103,77 @@ export function OpsShell({
         Skip to content
       </a>
 
-      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[58px_minmax(0,1fr)]">
-        {/* Slim Icon Rail */}
-        <aside className="flex items-center justify-between gap-2 border-b border-hairline bg-panel px-3 py-2 lg:flex-col lg:border-r lg:border-b-0 lg:px-0 lg:py-3">
-          <div className="flex items-center gap-2 lg:flex-col lg:gap-3">
+      <div
+        className={`flex flex-1 flex-col transition-[grid-template-columns] duration-200 lg:grid ${
+          expanded
+            ? 'lg:grid-cols-[224px_minmax(0,1fr)]'
+            : 'lg:grid-cols-[58px_minmax(0,1fr)]'
+        }`}
+      >
+        {/* Expandable Icon Rail (collapsed by default) */}
+        <aside
+          className={`flex items-center justify-between gap-2 border-b border-hairline bg-panel px-3 py-2 lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:py-3 ${
+            expanded ? 'lg:px-3' : 'lg:px-0'
+          }`}
+        >
+          <div
+            className={`flex items-center gap-2 lg:flex-col lg:gap-3 ${
+              expanded ? 'lg:items-stretch' : 'lg:items-center'
+            }`}
+          >
             <Link
               href="/"
               aria-label="Missing Spare Part Home"
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white shadow-xs transition-colors hover:bg-brand-dark"
+              className={`flex h-9 items-center rounded-lg transition-colors ${
+                expanded
+                  ? 'gap-2.5 px-1 text-ink hover:bg-hover'
+                  : 'w-9 justify-center bg-brand text-white shadow-xs hover:bg-brand-dark'
+              }`}
             >
-              <Wrench className="h-4 w-4" aria-hidden="true" />
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white ${
+                  expanded ? 'h-8 w-8 shadow-xs' : ''
+                }`}
+              >
+                <Wrench className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {expanded ? (
+                <span className="hidden truncate font-display text-sm font-bold tracking-tight text-ink lg:inline">
+                  Missing Part Ops
+                </span>
+              ) : null}
             </Link>
 
             <nav
               aria-label="Operations"
-              className="flex items-center gap-1 lg:mt-2 lg:flex-col lg:gap-1.5"
+              className={`flex items-center gap-1 lg:mt-2 lg:flex-col lg:gap-1.5 ${
+                expanded ? 'lg:items-stretch' : 'lg:items-center'
+              }`}
             >
               {navItems.map((item) => {
                 const Icon = item.icon;
+                const linkCls = `flex h-9 items-center rounded-lg text-sm font-medium transition-colors ${
+                  expanded ? 'lg:w-full lg:gap-2.5 lg:px-2.5' : 'w-9 justify-center'
+                } ${
+                  item.active
+                    ? 'bg-selected text-brand'
+                    : 'text-muted-foreground hover:bg-hover hover:text-ink'
+                }`;
+
+                if (expanded) {
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-label={item.label}
+                      className={linkCls}
+                    >
+                      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                      <span className="hidden truncate lg:inline">{item.label}</span>
+                    </Link>
+                  );
+                }
+
                 return (
                   <Tooltip key={item.href}>
                     <TooltipTrigger
@@ -125,11 +181,7 @@ export function OpsShell({
                         <Link
                           href={item.href}
                           aria-label={item.label}
-                          className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-                            item.active
-                              ? 'bg-selected text-brand'
-                              : 'text-muted-foreground hover:bg-hover hover:text-ink'
-                          }`}
+                          className={linkCls}
                         />
                       }
                     >
@@ -142,22 +194,73 @@ export function OpsShell({
             </nav>
           </div>
 
-          <form action={signOutAction}>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <button
-                    type="submit"
-                    aria-label="Sign out"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-ink"
-                  />
-                }
-              >
-                <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent side="right">Sign out</TooltipContent>
-            </Tooltip>
-          </form>
+          <div
+            className={`flex items-center gap-1 lg:flex-col lg:gap-1.5 lg:border-t lg:border-hairline lg:pt-2.5 ${
+              expanded ? 'lg:items-stretch' : 'lg:items-center'
+            }`}
+          >
+            <form action={signOutAction} className={expanded ? 'lg:w-full' : ''}>
+              {expanded ? (
+                <button
+                  type="submit"
+                  aria-label="Sign out"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-ink lg:w-full lg:justify-start lg:gap-2.5 lg:px-2.5"
+                >
+                  <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  <span className="hidden truncate lg:inline">Sign out</span>
+                </button>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="submit"
+                        aria-label="Sign out"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-ink"
+                      />
+                    }
+                  >
+                    <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Sign out</TooltipContent>
+                </Tooltip>
+              )}
+            </form>
+
+            <div className="hidden lg:block">
+              {expanded ? (
+                <button
+                  type="button"
+                  onClick={() => setExpanded(false)}
+                  aria-label="Collapse sidebar"
+                  aria-expanded={true}
+                  data-testid="ops-sidebar-toggle"
+                  className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-ink"
+                >
+                  <PanelLeftClose className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  <span className="truncate">Collapse</span>
+                </button>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(true)}
+                        aria-label="Expand sidebar"
+                        aria-expanded={false}
+                        data-testid="ops-sidebar-toggle"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-ink"
+                      />
+                    }
+                  >
+                    <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Expand sidebar</TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+          </div>
         </aside>
 
         {/* Main Column */}

@@ -6,6 +6,7 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  KeyRound,
   Loader2,
   Wrench,
 } from 'lucide-react';
@@ -15,11 +16,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { signInAction } from '@/server/actions/auth';
 
+const DEMO_EMAIL = 'ops@missingpart.in';
+const DEMO_PASSWORD = 'ops12345';
+
 export function LoginForm({ nextPath }: { nextPath?: string }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function handleFillDemo() {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setError(null);
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -154,6 +164,24 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
                 <span>Sign in</span>
               )}
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={handleFillDemo}
+              data-testid="login-fill-demo"
+              className="h-10 w-full border-hairline bg-panel text-sm font-medium text-ink hover:bg-hover"
+            >
+              <KeyRound className="h-4 w-4 text-brand" aria-hidden="true" />
+              <span>Fill sample login</span>
+            </Button>
+
+            <div className="rounded-lg border border-hairline bg-selected/60 px-3.5 py-2.5 text-xs text-muted-foreground">
+              <p className="font-semibold text-ink">Demo operator account</p>
+              <p className="mt-1 font-mono text-[11px] text-steel-7">
+                {DEMO_EMAIL} / {DEMO_PASSWORD}
+              </p>
+            </div>
           </form>
         </div>
       </div>

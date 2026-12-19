@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import {
   ArrowRight,
   ChevronRight,
   FilePlus2,
   Home,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Store,
   Wrench,
@@ -38,6 +41,7 @@ export function PublicShell({
   compact?: boolean;
 }) {
   const pathname = usePathname();
+  const [expanded, setExpanded] = useState(false);
 
   const navItems = [
     { href: '/', label: 'Home', icon: Home, active: pathname === '/' },
@@ -95,26 +99,86 @@ export function PublicShell({
 
       <div
         className={`flex flex-1 flex-col ${
-          sidebar ? 'lg:grid lg:grid-cols-[58px_minmax(0,1fr)]' : ''
+          sidebar
+            ? `transition-[grid-template-columns] duration-200 lg:grid ${
+                expanded
+                  ? 'lg:grid-cols-[224px_minmax(0,1fr)]'
+                  : 'lg:grid-cols-[58px_minmax(0,1fr)]'
+              }`
+            : ''
         }`}
       >
         {sidebar ? (
-          <aside className="flex items-center justify-between gap-2 border-b border-hairline bg-panel px-3 py-2 lg:flex-col lg:border-r lg:border-b-0 lg:px-0 lg:py-3">
-            <div className="flex items-center gap-2 lg:flex-col lg:gap-3">
+          <aside
+            className={`flex items-center justify-between gap-2 border-b border-hairline bg-panel px-3 py-2 lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:py-3 ${
+              expanded ? 'lg:px-3' : 'lg:px-0'
+            }`}
+          >
+            <div
+              className={`flex items-center gap-2 lg:flex-col lg:gap-3 ${
+                expanded ? 'lg:items-stretch' : 'lg:items-center'
+              }`}
+            >
               <Link
                 href="/"
                 aria-label={STRINGS.common.brand}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white shadow-xs transition-colors hover:bg-brand-dark"
+                className={`flex h-9 items-center rounded-lg transition-colors ${
+                  expanded
+                    ? 'gap-2.5 px-1 text-ink hover:bg-hover'
+                    : 'w-9 justify-center bg-brand text-white shadow-xs hover:bg-brand-dark'
+                }`}
               >
-                <Wrench className="h-4 w-4" aria-hidden="true" />
+                <span
+                  className={`flex shrink-0 items-center justify-center rounded-lg bg-brand text-white ${
+                    expanded ? 'h-8 w-8 shadow-xs' : 'h-9 w-9'
+                  }`}
+                >
+                  <Wrench className="h-4 w-4" aria-hidden="true" />
+                </span>
+                {expanded ? (
+                  <span className="hidden truncate font-display text-sm font-bold tracking-tight text-ink lg:inline">
+                    {STRINGS.common.brand}
+                  </span>
+                ) : null}
               </Link>
 
               <nav
                 aria-label="Primary"
-                className="flex items-center gap-1 lg:mt-2 lg:flex-col lg:gap-1.5"
+                className={`flex items-center gap-1 lg:mt-2 lg:flex-col lg:gap-1.5 ${
+                  expanded ? 'lg:items-stretch' : 'lg:items-center'
+                }`}
               >
                 {navItems.map((item) => {
                   const Icon = item.icon;
+                  const linkCls = `flex h-9 items-center rounded-lg text-sm font-medium transition-colors ${
+                    expanded
+                      ? 'lg:w-full lg:gap-2.5 lg:px-2.5'
+                      : 'w-9 justify-center'
+                  } ${
+                    item.active
+                      ? 'bg-selected text-brand'
+                      : 'text-muted-foreground hover:bg-hover hover:text-ink'
+                  }`;
+
+                  if (expanded) {
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-label={item.label}
+                        className={linkCls}
+                      >
+                        <Icon
+                          className="h-[18px] w-[18px] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="hidden truncate lg:inline">
+                          {item.label}
+                        </span>
+                      </Link>
+                    );
+                  }
+
                   return (
                     <Tooltip key={item.href}>
                       <TooltipTrigger
@@ -122,11 +186,7 @@ export function PublicShell({
                           <Link
                             href={item.href}
                             aria-label={item.label}
-                            className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-                              item.active
-                                ? 'bg-selected text-brand'
-                                : 'text-muted-foreground hover:bg-hover hover:text-ink'
-                            }`}
+                            className={linkCls}
                           />
                         }
                       >
@@ -142,6 +202,48 @@ export function PublicShell({
                   );
                 })}
               </nav>
+            </div>
+
+            <div className="hidden lg:block lg:border-t lg:border-hairline lg:pt-2.5">
+              {expanded ? (
+                <button
+                  type="button"
+                  onClick={() => setExpanded(false)}
+                  aria-label="Collapse sidebar"
+                  aria-expanded={true}
+                  data-testid="public-sidebar-toggle"
+                  className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-ink"
+                >
+                  <PanelLeftClose
+                    className="h-[18px] w-[18px] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">Collapse</span>
+                </button>
+              ) : (
+                <div className="flex justify-center">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(true)}
+                          aria-label="Expand sidebar"
+                          aria-expanded={false}
+                          data-testid="public-sidebar-toggle"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-ink"
+                        />
+                      }
+                    >
+                      <PanelLeftOpen
+                        className="h-[18px] w-[18px]"
+                        aria-hidden="true"
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent side="right">Expand sidebar</TooltipContent>
+                  </Tooltip>
+                </div>
+              )}
             </div>
           </aside>
         ) : null}
@@ -236,7 +338,6 @@ export function PublicShell({
           >
             {children}
           </main>
-
           <footer className="border-t border-hairline bg-panel px-5 py-3 text-center text-[11px] text-muted-foreground">
             Demo platform — sample data is marked SAMPLE. No sale is made through
             this app; warranty and returns follow the supplier&apos;s terms.
