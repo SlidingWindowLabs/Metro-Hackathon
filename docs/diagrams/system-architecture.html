@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Architecture — Missing Spare Part</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 0.35rem; }
+    .lede { font-size: 0.92rem; color: var(--color-muted); margin-bottom: 1.5rem; max-width: 78ch; line-height: 1.5; }
+    svg { width: 100%; min-width: 1200px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Diagram Design</p>
+    <h1>The Missing Spare Part — system architecture</h1>
+    <p class="lede">What lives where and how it is used: token-link public flows and an operator console feed a Next.js server core that enforces contracts, state, and access before writing to Supabase.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-architecture-title system-architecture-desc">
+        <title id="system-architecture-title">Missing Spare Part system architecture</title>
+        <desc id="system-architecture-desc">Public buyers, suppliers, and runners use token links while operators use an authenticated console. Both reach a Next.js server layer that validates data and applies rate limits and token hashing, then reads and writes Supabase Postgres RPCs, private photo storage, and operator auth; operators also send manual WhatsApp links.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Zones (drawn before arrows/nodes) -->
+        <rect x="28" y="92" width="312" height="520" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="184" y="120" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PUBLIC TOKEN-LINK SURFACES</text>
+
+        <rect x="368" y="92" width="408" height="520" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="572" y="120" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">NEXT.JS APP (APP ROUTER · SERVER-ONLY DATA)</text>
+
+        <rect x="804" y="92" width="368" height="520" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="988" y="120" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SUPABASE PLATFORM</text>
+
+        <!-- Arrows (before nodes) -->
+        <!-- Public users -> App Router pages -->
+        <line x1="312" y1="220" x2="404" y2="220" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="332" y="204" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="358" y="213" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS</text>
+
+        <!-- Operator -> App Router pages (separate port) -->
+        <line x1="312" y1="420" x2="404" y2="420" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="328" y="404" width="60" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="358" y="413" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SIGN IN</text>
+
+        <!-- App Router -> Server core (downward) -->
+        <line x1="572" y1="280" x2="572" y2="336" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="536" y="296" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="572" y="305" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ACTIONS</text>
+
+        <!-- Server core -> Postgres -->
+        <path d="M 736,392 H 792 Q 800,392 800,400 V 232 Q 800,240 808,240 H 844" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="752" y="296" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="792" y="305" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RPC / SQL</text>
+
+        <!-- Server core -> Storage -->
+        <line x1="736" y1="432" x2="844" y2="432" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="756" y="416" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="794" y="425" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SIGNED URL</text>
+
+        <!-- Server core -> Auth -->
+        <path d="M 736,472 H 792 Q 800,472 800,480 V 532 Q 800,540 808,540 H 844" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="752" y="496" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="788" y="505" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLAIMS</text>
+
+        <!-- Operator console -> WhatsApp (external) -->
+        <path d="M 184,492 V 544 Q 184,552 192,552 H 404" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="228" y="536" width="92" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="274" y="545" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WA.ME LINK</text>
+
+        <!-- Polling note: buyer/supplier pages poll -->
+        <path d="M 440,252 H 368 Q 360,252 360,244 V 236 Q 360,228 352,228 H 312" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="324" y="236" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="350" y="245" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POLL</text>
+
+        <!-- Nodes -->
+        <!-- Public users node -->
+        <rect x="56" y="156" width="256" height="132" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="156" width="256" height="132" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="64" y="162" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="82" y="171" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USERS</text>
+        <text x="184" y="202" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Buyer / Supplier / Runner</text>
+        <text x="184" y="220" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/new · /r/[token] · /s/[token] · /d/[token]</text>
+        <text x="184" y="236" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/catalog · /requests · /suppliers/register</text>
+        <text x="184" y="260" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">no account · unguessable token links</text>
+
+        <!-- Operator node -->
+        <rect x="56" y="356" width="256" height="136" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="356" width="256" height="136" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="64" y="362" width="52" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="90" y="371" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OPERATOR</text>
+        <text x="184" y="404" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ops Console</text>
+        <text x="184" y="422" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/ops queue · workspace · dispatch</text>
+        <text x="184" y="438" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/suppliers · /metrics · /export</text>
+        <text x="184" y="462" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Supabase Auth + app role = operator</text>
+
+        <!-- WhatsApp external node -->
+        <rect x="404" y="520" width="256" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="404" y="520" width="256" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="412" y="526" width="60" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="442" y="535" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXTERNAL</text>
+        <text x="532" y="562" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">WhatsApp (wa.me)</text>
+        <text x="532" y="578" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">manual prefilled links · no Business API</text>
+
+        <!-- App Router node -->
+        <rect x="408" y="156" width="328" height="124" rx="6" fill="#f5f5f5"/>
+        <rect x="408" y="156" width="328" height="124" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="416" y="162" width="24" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="428" y="171" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+        <text x="572" y="202" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Next.js App Router</text>
+        <text x="572" y="220" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pages + layouts + route handlers</text>
+        <text x="572" y="236" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/api/health · /api/poll · /api/uploads/sign</text>
+        <text x="572" y="258" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">renders views; no direct DB from public browser</text>
+
+        <!-- Server core node (focal) -->
+        <rect x="408" y="336" width="328" height="168" rx="6" fill="#f5f5f5"/>
+        <rect x="408" y="336" width="328" height="168" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.4"/>
+        <rect x="416" y="342" width="32" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.40)" stroke-width="0.8"/>
+        <text x="432" y="351" fill="rgba(191,69,32,0.85)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="572" y="382" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Server Core (guardrails)</text>
+        <text x="572" y="402" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">actions/ · services/ · views/ · db/</text>
+        <text x="572" y="420" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Zod contracts · state machine · token SHA-256</text>
+        <text x="572" y="438" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">rate limit · upload verify · signed photo URLs</text>
+        <text x="572" y="462" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">operatorOrForbidden() gates /ops mutations</text>
+        <text x="572" y="484" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">admin/service-role client for trusted writes</text>
+
+        <!-- Postgres node (focal) -->
+        <rect x="844" y="168" width="292" height="144" rx="6" fill="#f5f5f5"/>
+        <rect x="844" y="168" width="292" height="144" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.4"/>
+        <rect x="852" y="174" width="52" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.40)" stroke-width="0.8"/>
+        <text x="878" y="183" fill="rgba(191,69,32,0.85)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">POSTGRES</text>
+        <text x="990" y="214" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Data + RPC + RLS</text>
+        <text x="990" y="232" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">buyers · requests · offers · suppliers</text>
+        <text x="990" y="248" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">catalog_parts · events · deliveries</text>
+        <text x="990" y="270" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">create/accept/outcome RPCs · state transitions</text>
+        <text x="990" y="286" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">token hashes stored · RLS on tables</text>
+
+        <!-- Storage node -->
+        <rect x="844" y="380" width="292" height="104" rx="6" fill="#f5f5f5"/>
+        <rect x="844" y="380" width="292" height="104" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="852" y="386" width="52" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="878" y="395" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORAGE</text>
+        <text x="990" y="426" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Private part-photos bucket</text>
+        <text x="990" y="444" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">signed upload + short-lived signed read URLs</text>
+        <text x="990" y="460" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">JPEG/PNG/WebP only · size/magic-byte check</text>
+
+        <!-- Auth node -->
+        <rect x="844" y="508" width="292" height="84" rx="6" fill="#f5f5f5"/>
+        <rect x="844" y="508" width="292" height="84" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="852" y="514" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="868" y="523" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">AUTH</text>
+        <text x="990" y="552" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Supabase Auth</text>
+        <text x="990" y="570" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">operator login · app_metadata.role gate</text>
+
+        <!-- Legend -->
+        <line x1="30" y1="680" x2="1170" y2="680" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="30" y="704" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="100" y1="700" x2="136" y2="700" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="144" y="704" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">primary server/data path</text>
+        <line x1="320" y1="700" x2="356" y2="700" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="364" y="704" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">internal request / read path</text>
+        <line x1="560" y1="700" x2="596" y2="700" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <text x="604" y="704" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">manual external handoff (WhatsApp)</text>
+        <line x1="860" y1="700" x2="896" y2="700" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="904" y="704" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">polling / async refresh</text>
+        <rect x="1048" y="692" width="14" height="14" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="1070" y="704" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">focal control point</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

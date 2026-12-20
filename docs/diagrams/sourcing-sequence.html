@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sourcing Sequence — Missing Spare Part</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --color-paper:#f5f5f5; --color-ink:#2d3142; --color-muted:#4f5d75; --color-accent:#bf4520; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif','Noto Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display:flex; align-items:center; justify-content:center; padding:3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width:100%; overflow-x:auto; }
+    .eyebrow { font-family: var(--font-mono); font-size:0.66rem; font-weight:500; letter-spacing:0.18em; text-transform:uppercase; color:var(--color-muted); margin-bottom:0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight:400; letter-spacing:-0.02em; line-height:1.15; color:var(--color-ink); margin-bottom:0.35rem; }
+    .lede { font-size:0.92rem; color:var(--color-muted); margin-bottom:1.5rem; max-width:84ch; line-height:1.5; }
+    svg { width:100%; min-width:1200px; display:block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width:0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Sequence · Diagram Design</p>
+    <h1>End-to-end sourcing flow — request to fitted part</h1>
+    <p class="lede">The buyer submits a request, the operator sources locally via WhatsApp and the app, a supplier confirms stock, the buyer accepts, a runner delivers, and the buyer reports the outcome.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1200 860" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sourcing-sequence-title sourcing-sequence-desc">
+        <title id="sourcing-sequence-title">Sourcing sequence diagram</title>
+        <desc id="sourcing-sequence-desc">Buyer, operator, system, supplier, and runner exchange messages over time. The buyer creates a request, the operator sends supplier links, the supplier confirms or declines, the buyer accepts a confirmed offer, the operator assigns a runner, the runner marks pickup and delivery, and the buyer confirms the part fitted.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Lifelines -->
+        <line x1="120" y1="132" x2="120" y2="760" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="340" y1="132" x2="340" y2="760" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="600" y1="132" x2="600" y2="760" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="840" y1="132" x2="840" y2="760" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="1060" y1="132" x2="1060" y2="760" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+
+        <!-- Actor boxes -->
+        <rect x="56" y="72" width="128" height="52" rx="6" fill="#f5f5f5"/><rect x="56" y="72" width="128" height="52" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <text x="120" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Buyer</text>
+        <text x="120" y="114" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plant / WhatsApp</text>
+
+        <rect x="276" y="72" width="128" height="52" rx="6" fill="#f5f5f5"/><rect x="276" y="72" width="128" height="52" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <text x="340" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Operator</text>
+        <text x="340" y="114" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/ops console</text>
+
+        <rect x="536" y="72" width="128" height="52" rx="6" fill="#f5f5f5"/><rect x="536" y="72" width="128" height="52" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="600" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">System</text>
+        <text x="600" y="114" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Next.js + Supabase</text>
+
+        <rect x="776" y="72" width="128" height="52" rx="6" fill="#f5f5f5"/><rect x="776" y="72" width="128" height="52" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <text x="840" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Supplier</text>
+        <text x="840" y="114" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/s/[token]</text>
+
+        <rect x="996" y="72" width="128" height="52" rx="6" fill="#f5f5f5"/><rect x="996" y="72" width="128" height="52" rx="6" fill="transparent" stroke="#4f5d75" stroke-width="1"/>
+        <text x="1060" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Runner</text>
+        <text x="1060" y="114" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/d/[token]</text>
+
+        <!-- Activation bars -->
+        <rect x="596" y="184" width="8" height="56" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="596" y="320" width="8" height="72" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="596" y="456" width="8" height="56" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="596" y="584" width="8" height="72" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+
+        <!-- Messages -->
+        <!-- 1 Buyer -> System: submit request -->
+        <line x1="120" y1="184" x2="592" y2="184" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="292" y="168" width="136" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="360" y="177" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SUBMIT REQUEST + PHOTO</text>
+
+        <!-- 2 System -> Buyer: tracking link -->
+        <line x1="592" y1="232" x2="128" y2="232" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="292" y="216" width="136" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="360" y="225" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TRACKING LINK /R/TOKEN</text>
+
+        <!-- 3 Operator -> System: shortlist suppliers -->
+        <line x1="340" y1="280" x2="592" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="404" y="264" width="124" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="466" y="273" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CREATE OFFER LINKS</text>
+
+        <!-- 4 System -> Operator: supplier links -->
+        <line x1="592" y1="320" x2="348" y2="320" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="412" y="304" width="108" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="466" y="313" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WA LINKS + TOKENS</text>
+
+        <!-- 5 Operator -> Supplier: WhatsApp (async/external) -->
+        <line x1="348" y1="360" x2="832" y2="360" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="536" y="344" width="116" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="594" y="353" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WHATSAPP PREFILL</text>
+
+        <!-- 6 Supplier -> System: confirm/decline -->
+        <line x1="840" y1="408" x2="608" y2="408" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="668" y="392" width="112" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="724" y="401" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CONFIRM STOCK/PHOTO</text>
+
+        <!-- 7 System -> Buyer: offer visible (poll/update) -->
+        <line x1="592" y1="456" x2="128" y2="456" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="292" y="440" width="136" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="360" y="449" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OFFERS SHOWN (POLL)</text>
+
+        <!-- 8 Buyer -> System: accept offer -->
+        <line x1="120" y1="504" x2="592" y2="504" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="300" y="488" width="120" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="360" y="497" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ACCEPT OFFER</text>
+
+        <!-- 9 Operator -> System: assign runner -->
+        <line x1="340" y1="552" x2="592" y2="552" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="412" y="536" width="108" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="466" y="545" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ASSIGN RUNNER</text>
+
+        <!-- 10 System -> Runner: delivery pass -->
+        <line x1="608" y1="592" x2="1052" y2="592" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="776" y="576" width="108" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="830" y="585" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DELIVERY PASS LINK</text>
+
+        <!-- 11 Runner -> System: picked up / delivered -->
+        <line x1="1060" y1="640" x2="608" y2="640" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="776" y="624" width="112" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="832" y="633" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PICKED UP / DELIVERED</text>
+
+        <!-- 12 Buyer -> System: mark fitted (outcome) -->
+        <line x1="120" y1="696" x2="592" y2="696" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="292" y="680" width="136" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="360" y="689" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RECEIVED / FITTED</text>
+
+        <!-- small note -->
+        <text x="72" y="744" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Alt paths (not drawn): supplier declines/no-reply, buyer cancels, operator reissues link, mismatch reopens sourcing.</text>
+
+        <!-- Legend -->
+        <line x1="30" y1="790" x2="1170" y2="790" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="30" y="814" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="100" y1="810" x2="136" y2="810" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="144" y="814" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">key buyer decision / outcome</text>
+        <line x1="340" y1="810" x2="376" y2="810" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="384" y="814" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">request / action</text>
+        <line x1="520" y1="810" x2="556" y2="810" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="564" y="814" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">system response / async update</text>
+        <line x1="780" y1="810" x2="816" y2="810" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <text x="824" y="814" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">manual WhatsApp handoff</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
