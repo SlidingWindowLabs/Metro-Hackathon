@@ -880,7 +880,7 @@ export async function runStockMonitoringSweep(
     admin
       .from('offers')
       .select(
-        'supplier_id, unit_price_inr, part_number_confirmed, status, responded_at, request:requests(part_number_norm)',
+        'supplier_id, unit_price_inr, part_number_confirmed, status, responded_at, request:requests!offers_request_id_fkey(part_number_norm)',
       )
       .in('status', ['confirmed', 'accepted', 'not_selected'])
       .not('unit_price_inr', 'is', null)

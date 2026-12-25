@@ -132,7 +132,7 @@ export function evaluateNightShiftEligibility(
     reqBrand.length > 0 &&
     supplier.brands.some((b) => b.trim().toLowerCase() === reqBrand);
 
-  if (stage <= 2 && reqCat && !hasCategoryMatch) {
+  if (stage <= 2 && reqCat && !hasCategoryMatch && !hasBrandMatch) {
     return {
       eligible: false,
       reason: 'Supplier does not support requested emergency category',
