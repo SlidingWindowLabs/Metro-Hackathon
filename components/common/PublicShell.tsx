@@ -80,9 +80,7 @@ export function PublicShell({
       } px-5 ${compact ? 'py-4 sm:py-5' : 'py-6 sm:py-8 space-y-5'}`;
 
   return (
-    <div
-      className={`min-h-screen flex flex-col text-ink ${wide ? 'bg-white' : 'bg-canvas'}`}
-    >
+    <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <a
         href="#main-content"
         className="visually-hidden fixed left-3 top-3 z-50 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-on-signal shadow-md"
@@ -103,7 +101,7 @@ export function PublicShell({
       >
         {sidebar ? (
           <aside
-            className={`hidden justify-between gap-2 border-hairline bg-panel lg:flex lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:py-3 ${
+            className={`hidden justify-between gap-2 border-hairline bg-panel lg:flex lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:pt-3 lg:pb-20 ${
               expanded ? 'lg:px-3' : 'lg:px-0'
             }`}
           >
@@ -112,29 +110,6 @@ export function PublicShell({
                 expanded ? 'lg:items-stretch' : 'lg:items-center'
               }`}
             >
-              <Link
-                href="/"
-                aria-label={STRINGS.common.brand}
-                className={`flex h-9 items-center rounded-lg transition-colors ${
-                  expanded
-                    ? 'gap-2.5 px-1 text-ink hover:bg-hover'
-                    : 'w-9 justify-center bg-brand text-white shadow-xs hover:bg-brand-dark'
-                }`}
-              >
-                <span
-                  className={`flex shrink-0 items-center justify-center rounded-lg bg-brand text-white ${
-                    expanded ? 'h-8 w-8 shadow-xs' : 'h-9 w-9'
-                  }`}
-                >
-                  <Bolt className="size-6" aria-hidden="true" />
-                </span>
-                {expanded ? (
-                  <span className="hidden truncate font-display text-sm font-bold tracking-tight text-ink lg:inline">
-                    {STRINGS.common.brand}
-                  </span>
-                ) : null}
-              </Link>
-
               <nav
                 aria-label="Primary"
                 className={`flex items-center gap-1 lg:mt-2 lg:flex-col lg:gap-1.5 ${
@@ -248,7 +223,7 @@ export function PublicShell({
                   className="inline-flex min-h-16 items-center gap-2 font-display text-lg font-bold tracking-tight sm:text-xl"
                 >
                   <Bolt
-                    className="size-9 fill-brand text-white"
+                    className="size-9 fill-signal-orange text-ink"
                     strokeWidth={1.6}
                     aria-hidden
                   />
@@ -258,7 +233,7 @@ export function PublicShell({
                   <>
                     <nav
                       aria-label="Primary"
-                      className={`order-last flex w-full items-center justify-between gap-2 border-t border-hairline text-sm font-medium text-muted-foreground md:order-none md:w-auto md:gap-5 md:border-0 lg:gap-10 lg:text-base ${sidebar ? 'lg:hidden' : ''}`}
+                      className={`order-last flex w-full items-center justify-between gap-2 border-t border-hairline text-sm font-medium text-muted-foreground md:order-none md:w-auto md:gap-5 md:border-0 lg:gap-8 lg:text-[15px] ${sidebar ? 'lg:hidden' : ''}`}
                     >
                       {navItems
                         .slice(sidebar ? 1 : 2)
@@ -298,8 +273,8 @@ export function PublicShell({
             {children}
           </main>
           <footer className="border-t border-hairline bg-panel px-5 py-4 text-center text-sm text-muted-foreground">
-            Demo records are marked SAMPLE. Purchases take place outside the
-            app. Supplier warranty and return policies apply.
+            Demo records are marked SAMPLE. You buy directly from the supplier.
+            Their warranty and return policies apply.
           </footer>
         </div>
       </div>

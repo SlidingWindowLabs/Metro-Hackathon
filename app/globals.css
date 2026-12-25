@@ -13,44 +13,45 @@
   --shadow-md:
     0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.04);
 
-  --color-ink: #0f172a;
-  --color-paper: #f4f6f9;
-  --color-canvas: #f4f6f9;
-  --color-panel: #f8fafc;
+  --color-ink: #111413;
+  --color-paper: #f3f5f3;
+  --color-canvas: #f3f5f3;
+  --color-panel: #fafbf9;
   --color-raised: #ffffff;
-  --color-line: #cbd5e1;
-  --color-hairline: #e2e8f0;
-  --color-muted-ink: #475569;
-  --color-brand: #1554c6;
-  --color-brand-dark: #103e93;
+  --color-line: #bcc8c5;
+  --color-hairline: #dce2df;
+  --color-muted-ink: #455451;
+  --color-brand: #00776c;
+  --color-brand-dark: #005d55;
+  --color-signal-orange: #f57920;
   --color-signal-yellow: #f59e0b;
   --color-danger: #b91c1c;
   --color-success: #15803d;
   --color-danger-text: #b91c1c;
   --color-success-text: #15803d;
   --color-on-signal: #ffffff;
-  --color-on-yellow: #0f172a;
-  --color-link: #1554c6;
-  --color-hover: #f1f5f9;
-  --color-focus: #1554c6;
-  --color-disabled: #64748b;
-  --color-selected: #eff6ff;
-  --color-chart-1: #1554c6;
+  --color-on-yellow: #111413;
+  --color-link: #00776c;
+  --color-hover: #edf2f0;
+  --color-focus: #00776c;
+  --color-disabled: #5d6e6b;
+  --color-selected: #e3f4f0;
+  --color-chart-1: #00776c;
   --color-chart-2: #b91c1c;
   --color-chart-3: #15803d;
-  --color-chart-4: #0f172a;
-  --color-chart-5: #64748b;
+  --color-chart-4: #111413;
+  --color-chart-5: #5d6e6b;
 
-  --color-steel-1: #f8fafc;
-  --color-steel-2: #f1f5f9;
-  --color-steel-3: #e2e8f0;
-  --color-steel-4: #cbd5e1;
+  --color-steel-1: #fafbf9;
+  --color-steel-2: #edf2f0;
+  --color-steel-3: #dce2df;
+  --color-steel-4: #bcc8c5;
   --color-steel-5: #94a3b8;
-  --color-steel-6: #64748b;
-  --color-steel-7: #475569;
+  --color-steel-6: #5d6e6b;
+  --color-steel-7: #455451;
   --color-steel-8: #334155;
   --color-steel-9: #1e293b;
-  --color-steel-10: #0f172a;
+  --color-steel-10: #111413;
 
   --font-sans:
     var(--font-ibm-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui,
@@ -143,8 +144,8 @@ input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
   box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-  -webkit-text-fill-color: #0F172A !important;
-  caret-color: #0F172A;
+  -webkit-text-fill-color: var(--color-ink) !important;
+  caret-color: var(--color-ink);
   transition: background-color 5000s ease-in-out 0s;
 }
 
@@ -170,6 +171,32 @@ dialog::backdrop {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+@utility gear-grid {
+  background-color: var(--color-panel);
+  background-image:
+    linear-gradient(to right, rgb(22 52 47 / 7%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(22 52 47 / 7%) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes mesh {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gear-turn {
+    animation-name: mesh;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  .gear-grid[data-paused="true"] .gear-turn {
+    animation-play-state: paused;
+  }
 }
 
 @keyframes panel-enter {

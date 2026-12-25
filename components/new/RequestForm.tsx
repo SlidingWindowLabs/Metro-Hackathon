@@ -336,21 +336,21 @@ export function RequestForm({
                     data-testid="mode-emergency"
                     className={`inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold transition-colors ${
                       isEmergency
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-orange-700 text-white'
                         : 'text-muted-foreground hover:text-ink'
                     }`}
                   >
-                    <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Moon className="hidden size-3.5 min-[370px]:block" aria-hidden="true" />
                     <span>Emergency 24/7</span>
                   </button>
                 </div>
               </div>
 
               {isEmergency ? (
-                <div className="grid gap-3 rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 sm:grid-cols-2">
+                <div className="grid gap-3 rounded-lg border border-orange-200 bg-orange-50/70 p-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label className="flex items-center gap-1.5 text-xs font-semibold text-indigo-950">
-                      <Zap className="h-3.5 w-3.5 text-indigo-700" aria-hidden="true" />
+                    <Label className="flex items-center gap-1.5 text-xs font-semibold text-orange-950">
+                      <Zap className="h-3.5 w-3.5 text-orange-700" aria-hidden="true" />
                       <span>Emergency priority *</span>
                     </Label>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -368,8 +368,8 @@ export function RequestForm({
                           data-testid={`emergency-priority-${p.value}`}
                           className={`min-h-8 rounded-md border px-2 text-xs font-semibold transition-colors ${
                             emergencyPriority === p.value
-                              ? 'border-indigo-700 bg-indigo-700 text-white'
-                              : 'border-indigo-200 bg-white text-indigo-900 hover:bg-indigo-100'
+                              ? 'border-orange-700 bg-orange-700 text-white'
+                              : 'border-orange-200 bg-white text-orange-900 hover:bg-orange-100'
                           }`}
                         >
                           {p.label}
@@ -380,7 +380,7 @@ export function RequestForm({
                   <div className="space-y-1">
                     <Label
                       htmlFor="estimatedDowntimeCostInr"
-                      className="text-xs font-semibold text-indigo-950"
+                      className="text-xs font-semibold text-orange-950"
                     >
                       Estimated downtime cost (₹ / hour, optional)
                     </Label>
@@ -625,7 +625,7 @@ export function RequestForm({
                       {urgencyOptions.map((opt) => (
                         <label
                           key={opt.value}
-                          className={`flex min-h-9 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors ${
+                          className={`flex min-h-9 cursor-pointer items-center justify-center rounded-lg border px-1 text-center text-xs font-semibold transition-colors ${
                             urgency === opt.value
                               ? 'border-brand bg-selected text-brand'
                               : 'border-line bg-raised text-muted-foreground hover:bg-hover'

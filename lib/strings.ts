@@ -13,9 +13,9 @@ export const STRINGS = {
     signOut: 'Sign out',
   },
   home: {
-    title: 'Find spare parts',
+    title: 'Need a spare part urgently?',
     subtitle:
-      'Send one request to local suppliers. See who has the part in stock, what it costs and when you can pick it up.',
+      'Send a part number or photo to nearby suppliers. Compare prices and see who can have it ready first.',
     cta: 'Request a part',
     operatorLink: 'Operator sign in',
   },
