@@ -34,7 +34,7 @@ export async function getSupplierEmergencySettingsAction(
   return guarded('getSupplierEmergencySettings', async () => {
     const auth = await operatorOrForbidden();
     if (!auth.ok) return auth;
-    return getSupplierEmergencySettings(supplierId);
+    return getSupplierEmergencySettings(supplierId, auth.supabase);
   });
 }
 
@@ -48,7 +48,7 @@ export async function updateSupplierEmergencySettingsAction(
     const parsed = SupplierEmergencySettingsSchema.safeParse(input);
     if (!parsed.success) return zodFail(parsed.error.issues);
 
-    return upsertSupplierEmergencySettings(parsed.data);
+    return upsertSupplierEmergencySettings(parsed.data, auth.supabase);
   });
 }
 
@@ -90,6 +90,7 @@ export async function findEmergencySuppliersAction(
       parsed.data.requestId,
       (parsed.data.stage ?? 1) as SourcingStage,
       parsed.data.radiusKm,
+      auth.supabase,
     );
   });
 }
@@ -100,7 +101,7 @@ export async function getNightShiftViewAction(
   return guarded('getNightShiftView', async () => {
     const auth = await operatorOrForbidden();
     if (!auth.ok) return auth;
-    return getNightShiftView(requestId);
+    return getNightShiftView(requestId, { client: auth.supabase });
   });
 }
 

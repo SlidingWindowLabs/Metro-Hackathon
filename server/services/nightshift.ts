@@ -1,4 +1,5 @@
 import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   NightShiftRecommendationRow,
   NightShiftView,
@@ -7,7 +8,7 @@ import type {
   SupplierEmergencySettings,
   SupplierPerformanceSummary,
 } from '@/lib/contracts';
-import type { Json } from '@/lib/database.types';
+import type { Database, Json } from '@/lib/database.types';
 import { DEFAULT_RELAYBRAIN_CONFIG } from '@/lib/relaybrain-config';
 import { normalizePartNumber } from '@/lib/part-number';
 import { toIndianWaDigits } from '@/lib/whatsapp';
@@ -61,12 +62,17 @@ function emptyPerf(supplierId: string): SupplierPerformanceSummary {
 
 export async function getNightShiftView(
   requestId: string,
-  options?: { stageOverride?: SourcingStage; radiusOverrideKm?: number },
+  options?: {
+    stageOverride?: SourcingStage;
+    radiusOverrideKm?: number;
+    client?: SupabaseClient<Database>;
+  },
 ): Promise<Result<NightShiftView>> {
   const nowMs = Date.now();
+  const db = options?.client ?? admin;
 
   // 1. Load request + buyer
-  const reqRes = await admin
+  const reqRes = await db
     .from('requests')
     .select(
       'id, category, manufacturer, part_number, part_text, urgency, needed_by, is_emergency, emergency_priority, buyer:buyers(area, lat, lng)',
@@ -88,7 +94,7 @@ export async function getNightShiftView(
   } | null;
 
   if (reqRes.error && isMissingSchema(reqRes.error)) {
-    const fallback = await admin
+    const fallback = await db
       .from('requests')
       .select(
         'id, category, manufacturer, part_number, part_text, urgency, needed_by, buyer:buyers(area)',
@@ -119,20 +125,20 @@ export async function getNightShiftView(
 
   // 2. Load suppliers, emergency availability, offers, and session
   const [supRes, availRes, offersRes, sessionRes] = await Promise.all([
-    admin
+    db
       .from('suppliers')
       .select(
         'id, name, type, area, phone, categories, brands, verified_at, status, lat, lng, is_sample',
       )
       .order('name', { ascending: true }),
-    admin.from('supplier_emergency_availability' as never).select('*'),
-    admin
+    db.from('supplier_emergency_availability' as never).select('*'),
+    db
       .from('offers')
       .select(
         'supplier_id, status, distance_bucket, viewed_at, requested_at, responded_at',
       )
       .eq('request_id', requestId),
-    admin
+    db
       .from('sourcing_sessions')
       .select('*')
       .eq('request_id', requestId)
@@ -141,7 +147,7 @@ export async function getNightShiftView(
 
   let suppliers: Array<ScoringSupplierInput & { phone?: string | null }> = [];
   if (supRes.error && isMissingSchema(supRes.error)) {
-    const fb = await admin
+    const fb = await db
       .from('suppliers')
       .select('id, name, type, area, phone, categories, brands, verified_at, is_sample')
       .order('name', { ascending: true });
@@ -359,17 +365,21 @@ export async function runNightShiftDiscovery(
   requestId: string,
   targetStage: SourcingStage = 1,
   radiusOverrideKm?: number,
+  client?: SupabaseClient<Database>,
 ): Promise<Result<NightShiftView>> {
   const radiusKm = radiusOverrideKm ?? NIGHTSHIFT_STAGE_RADII_KM[targetStage];
   const viewRes = await getNightShiftView(requestId, {
     stageOverride: targetStage,
     radiusOverrideKm: radiusKm,
+    client,
   });
   if (!viewRes.ok) return viewRes;
 
+  const db = client ?? admin;
+
   // Persist sourcing_sessions best-effort
   try {
-    await admin
+    await db
       .from('sourcing_sessions')
       .upsert(
         {

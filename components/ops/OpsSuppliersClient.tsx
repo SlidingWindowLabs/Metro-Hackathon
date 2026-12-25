@@ -64,6 +64,7 @@ export function OpsSuppliersClient({
   const [nightShiftSettings, setNightShiftSettings] =
     useState<SupplierEmergencySettingsWithStatus | null>(null);
   const [nightShiftLoading, setNightShiftLoading] = useState(false);
+  const [nightShiftError, setNightShiftError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<'dealer' | 'repair_shop' | 'factory'>(
@@ -109,13 +110,21 @@ export function OpsSuppliersClient({
   async function openNightShiftSettings(s: OpsSupplierDirectoryRow) {
     setNightShiftTarget(s);
     setNightShiftSettings(null);
+    setNightShiftError(null);
     setNightShiftLoading(true);
-    const res = await getSupplierEmergencySettingsAction(s.id);
-    setNightShiftLoading(false);
-    if (res.ok) {
-      setNightShiftSettings(res.data);
-    } else {
-      setError(res.message);
+    try {
+      const res = await getSupplierEmergencySettingsAction(s.id);
+      if (res.ok) {
+        setNightShiftSettings(res.data);
+      } else {
+        setNightShiftError(res.message || 'Could not load NightShift settings.');
+      }
+    } catch (err) {
+      setNightShiftError(
+        err instanceof Error ? err.message : 'Failed to load NightShift settings.',
+      );
+    } finally {
+      setNightShiftLoading(false);
     }
   }
 
@@ -415,6 +424,7 @@ export function OpsSuppliersClient({
           if (!open) {
             setNightShiftTarget(null);
             setNightShiftSettings(null);
+            setNightShiftError(null);
           }
         }}
       >
@@ -428,6 +438,10 @@ export function OpsSuppliersClient({
             <div className="py-8 text-center text-sm text-muted-foreground">
               Loading NightShift schedule…
             </div>
+          ) : nightShiftError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{nightShiftError}</AlertDescription>
+            </Alert>
           ) : nightShiftSettings ? (
             <NightShiftSettingsCard
               initialSettings={nightShiftSettings}

@@ -61,5 +61,6 @@ export function mapDbError(err: {
     return { ok: false, code: 'validation', message: 'duplicate', ref };
   }
   // Log the Postgres code only, never the message text (it can contain data).
+  console.error(`[mapDbError] ref=${ref} code=${err.code ?? 'unknown'}`);
   return { ok: false, code: 'internal', message: 'Something went wrong', ref };
 }

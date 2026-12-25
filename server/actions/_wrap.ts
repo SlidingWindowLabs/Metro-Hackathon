@@ -24,6 +24,7 @@ export async function guarded<T>(
     return res;
   } catch (e) {
     unstable_rethrow(e);
+    console.error('[guarded]', name, reqId, e);
     log({
       level: 'error',
       action: name,
@@ -32,10 +33,14 @@ export async function guarded<T>(
       code: 'internal',
       ms: Date.now() - start,
     });
+    const safeMsg =
+      e instanceof Error && e.message.includes('SUPABASE_SECRET_KEY')
+        ? e.message
+        : 'Something went wrong';
     return {
       ok: false,
       code: 'internal',
-      message: 'Something went wrong',
+      message: safeMsg,
       ref: reqId,
     };
   }

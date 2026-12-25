@@ -19,6 +19,12 @@ export async function hitRateLimit(
     p_limit: limit,
     p_window_seconds: windowSeconds,
   });
-  if (error) return false;
+  if (error) {
+    console.error('[rate-limit] hit_rate_limit failed:', error.code, error.message);
+    if (error.message?.toLowerCase().includes('api key')) {
+      throw new Error(`Supabase rejected SUPABASE_SECRET_KEY: ${error.message}`);
+    }
+    return false;
+  }
   return Boolean(data);
 }
