@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from 'react';
 import { CheckCircle2, Clock, Plus, Search, ShieldCheck, Users } from 'lucide-react';
 import { SampleBadge } from '@/components/common/DemoBanner';
 import { OpsShell } from '@/components/common/OpsShell';
+import { SupplierPerformanceCard } from '@/components/ops/SupplierPerformanceCard';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CATEGORIES, type OpsSupplierDirectoryRow } from '@/lib/contracts';
+import {
+  CATEGORIES,
+  type OpsSupplierDirectoryRow,
+  type SupplierPerformanceSummary,
+} from '@/lib/contracts';
 import {
   createSupplierAction,
   verifySupplierAction,
@@ -34,15 +39,20 @@ import {
 export function OpsSuppliersClient({
   email,
   initialSuppliers,
+  performanceById = {},
 }: {
   email?: string;
   initialSuppliers: OpsSupplierDirectoryRow[];
+  performanceById?: Record<string, SupplierPerformanceSummary>;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [verifiedFilter, setVerifiedFilter] = useState<
     'all' | 'verified' | 'pending'
   >('all');
+  const [perfTarget, setPerfTarget] = useState<OpsSupplierDirectoryRow | null>(
+    null,
+  );
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<'dealer' | 'repair_shop' | 'factory'>(
@@ -308,14 +318,23 @@ export function OpsSuppliersClient({
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isPending}
-                          onClick={() => handleVerify(s.id, !s.verifiedAt)}
-                        >
-                          {s.verifiedAt ? 'Unverify' : 'Verify'}
-                        </Button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setPerfTarget(s)}
+                          >
+                            Stats
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() => handleVerify(s.id, !s.verifiedAt)}
+                          >
+                            {s.verifiedAt ? 'Unverify' : 'Verify'}
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -325,6 +344,38 @@ export function OpsSuppliersClient({
           </CardContent>
         </Card>
       </div>
+
+      <Dialog
+        open={Boolean(perfTarget)}
+        onOpenChange={(open) => {
+          if (!open) setPerfTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              Performance intelligence · {perfTarget?.name}
+            </DialogTitle>
+          </DialogHeader>
+          {perfTarget ? (
+            <SupplierPerformanceCard
+              performance={
+                performanceById[perfTarget.id] ?? {
+                  supplierId: perfTarget.id,
+                  totalRequestsReceived: perfTarget.offersSent,
+                  totalResponded: perfTarget.offersConfirmed,
+                  acceptedCount: 0,
+                  fulfilledCount: 0,
+                  cancelledOrMismatchCount: 0,
+                  physicalChecksTotal: 0,
+                  physicalChecksMatched: 0,
+                  insufficientHistory: true,
+                }
+              }
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>

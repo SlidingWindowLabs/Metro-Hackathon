@@ -34,14 +34,31 @@ export async function getSupplierOfferView(
     return fail('not_found', 'This link is not valid');
   }
 
-  const { data: offerRow, error } = await admin
+  const tokenHash = hashToken(token);
+  const baseCols =
+    'id, status, condition, part_number_confirmed, quantity_available, unit_price_inr, delivery_mode, ready_by, photo_path, notes, expires_at, request:requests!inner(id, ref, part_text, manufacturer, part_number, quantity, needed_by, urgency, photo_path, status, is_sample, buyer:buyers!inner(area))';
+
+  let hasViewedAtCol = true;
+  let { data: offerRow, error } = await admin
     .from('offers')
-    .select(
-      'id, status, condition, part_number_confirmed, quantity_available, unit_price_inr, delivery_mode, ready_by, photo_path, notes, expires_at, request:requests!inner(id, ref, part_text, manufacturer, part_number, quantity, needed_by, urgency, photo_path, status, is_sample, buyer:buyers!inner(area))',
-    )
-    .eq('token_hash', hashToken(token))
+    .select(`viewed_at, ${baseCols}`)
+    .eq('token_hash', tokenHash)
     .is('token_revoked_at', null)
     .maybeSingle();
+
+  if (error && error.code === '42703') {
+    hasViewedAtCol = false;
+    const fallback = await admin
+      .from('offers')
+      .select(baseCols)
+      .eq('token_hash', tokenHash)
+      .is('token_revoked_at', null)
+      .maybeSingle();
+    offerRow = fallback.data
+      ? ({ ...fallback.data, viewed_at: null } as typeof offerRow)
+      : null;
+    error = fallback.error;
+  }
 
   if (error) {
     return mapDbError(error);
@@ -71,6 +88,18 @@ export async function getSupplierOfferView(
 
   if (Date.parse(offerRow.expires_at) < Date.now()) {
     return fail('expired', 'This link has expired');
+  }
+
+  if (hasViewedAtCol && !offerRow.viewed_at) {
+    try {
+      await admin
+        .from('offers')
+        .update({ viewed_at: new Date().toISOString() })
+        .eq('id', offerRow.id)
+        .is('viewed_at', null);
+    } catch {
+      // Non-blocking: viewing a supplier link should never fail if timestamp update fails.
+    }
   }
 
   let state: SupplierOfferView['state'] = 'open';

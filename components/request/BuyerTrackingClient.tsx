@@ -16,6 +16,7 @@ import {
   Share2,
   Sparkles,
   Tag,
+  TrendingDown,
   X,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -23,6 +24,7 @@ import { CopyButton } from '@/components/common/CopyButton';
 import { SampleBadge } from '@/components/common/DemoBanner';
 import { StatusChip } from '@/components/common/StatusChip';
 import { usePoll } from '@/components/common/use-poll';
+import { DowntimeComparisonPanel } from '@/components/request/DowntimeComparisonPanel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +32,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { BuyerOfferCard, BuyerRequestView, Result } from '@/lib/contracts';
+import {
+  DEFAULT_DOWNTIME_ASSUMPTIONS,
+  evaluateOffersWithDowntime,
+  formatDurationShort,
+  type DowntimeAssumptions,
+} from '@/lib/downtime-economics';
 import { formatInr, formatIstDateTime, formatIstTime } from '@/lib/format';
 import { STRINGS } from '@/lib/strings';
 import {
@@ -79,6 +87,12 @@ export function BuyerTrackingClient({
   const [mismatchReason, setMismatchReason] = useState('');
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const lightboxRef = useRef<HTMLDialogElement>(null);
+  const [downtimeAssumptions, setDowntimeAssumptions] =
+    useState<DowntimeAssumptions>(DEFAULT_DOWNTIME_ASSUMPTIONS);
+  const [offerSort, setOfferSort] = useState<'economic' | 'fastest' | 'price'>(
+    'economic',
+  );
+  const [nowMs] = useState(() => Date.now());
 
   const [isPending, startTransition] = useTransition();
   const isClient = useSyncExternalStore(
@@ -185,6 +199,47 @@ export function BuyerTrackingClient({
       (a, b) => a.unitPriceInr - b.unitPriceInr,
     )[0]?.id;
   }, [confirmedOffers]);
+
+  const downtimeComparison = useMemo(
+    () =>
+      evaluateOffersWithDowntime(
+        confirmedOffers.map((o) => ({
+          id: o.id,
+          label: o.supplierLabel,
+          unitPriceInr: o.unitPriceInr,
+          quantityAvailable: o.quantityAvailable,
+          requiredQuantity: view.part.quantity,
+          readyBy: o.readyBy,
+          deliveryMode: o.deliveryMode,
+          distanceBucket: o.distanceBucket,
+          condition: o.condition,
+          exactPartMatch: o.exactPartMatch,
+        })),
+        downtimeAssumptions,
+        nowMs,
+      ),
+    [confirmedOffers, view.part.quantity, downtimeAssumptions, nowMs],
+  );
+
+  const downtimeById = useMemo(
+    () => new Map(downtimeComparison.offers.map((e) => [e.id, e])),
+    [downtimeComparison.offers],
+  );
+
+  const sortedConfirmedOffers = useMemo(() => {
+    const list = [...confirmedOffers];
+    if (offerSort === 'fastest') {
+      return list.sort((a, b) => a.readyBy.localeCompare(b.readyBy));
+    }
+    if (offerSort === 'price') {
+      return list.sort((a, b) => a.unitPriceInr - b.unitPriceInr);
+    }
+    return list.sort((a, b) => {
+      const ea = downtimeById.get(a.id)?.effectiveTotalCostInr ?? Number.MAX_SAFE_INTEGER;
+      const eb = downtimeById.get(b.id)?.effectiveTotalCostInr ?? Number.MAX_SAFE_INTEGER;
+      return ea - eb;
+    });
+  }, [confirmedOffers, offerSort, downtimeById]);
 
   function runAccept(offer: BuyerOfferCard) {
     setBanner(null);
@@ -468,10 +523,45 @@ export function BuyerTrackingClient({
       ) : null}
 
       {!acceptedOfferCard ? (
-        <section className="space-y-3">
-          <h2 className="font-display text-xl font-bold text-ink">
-            Offers ({confirmedOffers.length})
-          </h2>
+        <section className="space-y-4">
+          {confirmedOffers.length > 0 ? (
+            <DowntimeComparisonPanel
+              assumptions={downtimeAssumptions}
+              onAssumptionsChange={setDowntimeAssumptions}
+              comparison={downtimeComparison}
+            />
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold text-ink">
+              Offers ({confirmedOffers.length})
+            </h2>
+            {confirmedOffers.length >= 2 ? (
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-muted-foreground">Sort:</span>
+                {(
+                  [
+                    ['economic', 'Lowest total cost'],
+                    ['fastest', 'Fastest ready'],
+                    ['price', 'Lowest part price'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setOfferSort(key)}
+                    className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                      offerSort === key
+                        ? 'border-brand bg-selected text-brand'
+                        : 'border-hairline bg-raised text-muted-foreground hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
 
           {confirmedOffers.length === 0 ? (
             <Card className="py-0">
@@ -481,11 +571,12 @@ export function BuyerTrackingClient({
             </Card>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
-              {confirmedOffers.map((offer) => {
+              {sortedConfirmedOffers.map((offer) => {
                 const isPartial =
                   offer.quantityAvailable < view.part.quantity;
                 const isFastest = offer.id === fastestOfferId;
                 const isLowest = offer.id === lowestPriceOfferId;
+                const econ = downtimeById.get(offer.id);
                 const total =
                   offer.unitPriceInr *
                   Math.min(offer.quantityAvailable, view.part.quantity);
@@ -494,7 +585,11 @@ export function BuyerTrackingClient({
                   <Card
                     key={offer.id}
                     data-testid="request-offer-card"
-                    className="py-0"
+                    className={`py-0 ${
+                      econ?.isEconomicallyBest && confirmedOffers.length >= 2
+                        ? 'border-emerald-300 ring-1 ring-emerald-200'
+                        : ''
+                    }`}
                   >
                     <CardContent className="flex h-full flex-col justify-between p-4">
                       <div>
@@ -504,6 +599,16 @@ export function BuyerTrackingClient({
                               {offer.supplierLabel}
                             </h3>
                             <div className="mt-1 flex flex-wrap gap-1.5">
+                              {econ?.isEconomicallyBest &&
+                              confirmedOffers.length >= 2 ? (
+                                <Badge className="border-emerald-300 bg-emerald-100 text-emerald-900">
+                                  <TrendingDown
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Economically best
+                                </Badge>
+                              ) : null}
                               {isFastest ? (
                                 <Badge variant="secondary">
                                   <Sparkles
@@ -578,6 +683,17 @@ export function BuyerTrackingClient({
                                 : 'Delivery'}{' '}
                               · {DISTANCE_LABEL[offer.distanceBucket]}
                             </div>
+                            {econ ? (
+                              <div className="mt-1.5 rounded-md border border-hairline bg-panel px-2 py-1 text-[11px] text-ink">
+                                Est. breakdown cost:{' '}
+                                <strong className="font-mono">
+                                  {formatInr(econ.effectiveTotalCostInr)}
+                                </strong>{' '}
+                                <span className="text-muted-foreground">
+                                  ({formatDurationShort(econ.totalRestoreMinutes)} to restart)
+                                </span>
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       </div>

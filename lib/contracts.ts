@@ -769,3 +769,208 @@ export type DeliveryPassView = {
   deliveredAt?: string;
   notes?: string;
 };
+
+/* ---------- RelayBrain: Intelligent Supplier Discovery & Adaptive Sourcing ---------- */
+
+export type RelayBrainWeights = {
+  productRelevance: number;
+  geographicalProximity: number;
+  fulfilmentReliability: number;
+  responseSpeed: number;
+  inventoryFreshness: number;
+  verification: number;
+};
+
+export const RelayBrainConfigSchema = z
+  .object({
+    initialRadiusKm: z.coerce.number().min(1).max(200),
+    expandedRadiusKm: z.coerce.number().min(1).max(300),
+    maxRadiusKm: z.coerce.number().min(1).max(500),
+    waveSize: z.coerce.number().int().min(1).max(5),
+    responseWaitMinutes: z.coerce.number().int().min(5).max(1440),
+    maxStages: z.coerce.number().int().min(1).max(4),
+  })
+  .refine(
+    (c) =>
+      c.initialRadiusKm <= c.expandedRadiusKm &&
+      c.expandedRadiusKm <= c.maxRadiusKm,
+    { message: 'Radii must satisfy initial ≤ expanded ≤ max' },
+  );
+
+export type RelayBrainConfig = z.infer<typeof RelayBrainConfigSchema>;
+
+export type SourcingStage = 1 | 2 | 3 | 4;
+export type SourcingSessionStatus =
+  | 'active'
+  | 'paused'
+  | 'exhausted'
+  | 'completed';
+
+export type DistanceSource =
+  | 'exact_coords'
+  | 'area_estimate'
+  | 'distance_bucket'
+  | 'unknown';
+
+export type InventoryFreshnessState =
+  | 'confirmed_current'
+  | 'recent_evidence'
+  | 'stale_evidence'
+  | 'unknown';
+
+export type RecommendationFeedbackType =
+  | 'good'
+  | 'irrelevant'
+  | 'wrong_product'
+  | 'wrong_location'
+  | 'inactive'
+  | 'poor_response';
+
+export const RECOMMENDATION_FEEDBACK_TYPES = [
+  'good',
+  'irrelevant',
+  'wrong_product',
+  'wrong_location',
+  'inactive',
+  'poor_response',
+] as const;
+
+export type RelayBrainScoreBreakdown = {
+  productRelevance: number;
+  geographicalProximity: number;
+  fulfilmentReliability: number;
+  responseSpeed: number;
+  inventoryFreshness: number;
+  verification: number;
+};
+
+export type SupplierPerformanceSummary = {
+  supplierId: string;
+  totalRequestsReceived: number;
+  totalResponded: number;
+  responseRatePct?: number;
+  avgResponseMin?: number;
+  medianResponseMin?: number;
+  acceptedCount: number;
+  fulfilledCount: number;
+  fulfilmentSuccessRatePct?: number;
+  cancelledOrMismatchCount: number;
+  cancellationRatePct?: number;
+  physicalChecksTotal: number;
+  physicalChecksMatched: number;
+  stockAccuracyPct?: number;
+  lastConfirmedAt?: string;
+  lastActivityAt?: string;
+  insufficientHistory: boolean;
+};
+
+export type RelayBrainResponseState =
+  | 'not_contacted'
+  | 'awaiting_response'
+  | 'viewed_awaiting_response'
+  | 'quoted'
+  | 'confirmed_available'
+  | 'declined'
+  | 'no_response';
+
+export type RelayBrainRecommendationRow = {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  supplierType: 'dealer' | 'repair_shop' | 'factory';
+  supplierArea: string;
+  phoneDigits?: string;
+  categories: string[];
+  brands: string[];
+  verified: boolean;
+  isSample: boolean;
+  stage: SourcingStage;
+  overallScore: number;
+  scoreBreakdown: RelayBrainScoreBreakdown;
+  matchStrength: 'strong' | 'moderate' | 'partial' | 'weak';
+  distanceKm?: number;
+  distanceSource: DistanceSource;
+  inventoryFreshnessState: InventoryFreshnessState;
+  reasons: string[];
+  weaknesses: string[];
+  excluded: boolean;
+  excludedReason?: string;
+  alreadyContacted: boolean;
+  responseState: RelayBrainResponseState;
+  responseTimeMin?: number;
+  performance: SupplierPerformanceSummary;
+  feedback?: {
+    type: RecommendationFeedbackType;
+    notes?: string;
+    createdAt: string;
+  };
+};
+
+export type RelayBrainSessionSummary = {
+  id: string;
+  requestId: string;
+  currentStage: SourcingStage;
+  currentRadiusKm: number;
+  status: SourcingSessionStatus;
+  config: RelayBrainConfig;
+  updatedAt: string;
+};
+
+export type RelayBrainAlternativeCandidate = {
+  id: string;
+  manufacturer: string;
+  partNumber: string;
+  description: string;
+  category: string;
+};
+
+export type RelayBrainView = {
+  session?: RelayBrainSessionSummary;
+  recommendations: RelayBrainRecommendationRow[];
+  totalEligibleCount: number;
+  contactedSupplierCount: number;
+  unansweredCount: number;
+  oldestUnansweredMinutes?: number;
+  escalationDue?: boolean;
+  persistenceMode?: 'database' | 'live_compute';
+  canExpandStage: boolean;
+  nextStage?: SourcingStage;
+  alternatives: RelayBrainAlternativeCandidate[];
+  hasSufficientSpecsForAlternatives: boolean;
+};
+
+export const GenerateRecommendationsSchema = z.object({
+  requestId: z.string().uuid(),
+  config: RelayBrainConfigSchema.optional(),
+});
+
+export const ExpandSourcingStageSchema = z.object({
+  requestId: z.string().uuid(),
+  targetStage: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  config: RelayBrainConfigSchema.optional(),
+});
+
+export const ExcludeRecommendationSchema = z.object({
+  recommendationId: z.string().uuid(),
+  excluded: z.boolean(),
+  reason: z.string().trim().max(240).optional(),
+});
+
+export const RecommendationFeedbackSchema = z.object({
+  recommendationId: z.string().uuid(),
+  feedbackType: z.enum(RECOMMENDATION_FEEDBACK_TYPES),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export type GenerateRecommendationsInput = z.infer<
+  typeof GenerateRecommendationsSchema
+>;
+export type ExpandSourcingStageInput = z.infer<
+  typeof ExpandSourcingStageSchema
+>;
+export type ExcludeRecommendationInput = z.infer<
+  typeof ExcludeRecommendationSchema
+>;
+export type RecommendationFeedbackInput = z.infer<
+  typeof RecommendationFeedbackSchema
+>;

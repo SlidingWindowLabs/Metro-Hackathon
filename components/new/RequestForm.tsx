@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { AlertTriangle, ArrowLeft, Loader2 } from 'lucide-react';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
+import { VoiceProcurementBar } from '@/components/voice/VoiceProcurementBar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -238,6 +239,22 @@ export function RequestForm({
           Takes ~60s · Part number or photo required · * required
         </p>
       </div>
+
+      <VoiceProcurementBar
+        mode="buyer"
+        onParsed={(parsed) => {
+          if (parsed.partNumber) setPartNumber(parsed.partNumber);
+          if (parsed.manufacturer) setManufacturer(parsed.manufacturer);
+          if (parsed.category) setCategory(parsed.category);
+          if (parsed.partText) setPartText(parsed.partText);
+          if (parsed.quantity) setQuantity(String(parsed.quantity));
+          if (parsed.urgency) setUrgency(parsed.urgency);
+          if (parsed.neededByLocal) setNeededByLocal(parsed.neededByLocal);
+          if (parsed.machineRef) setMachineRef(parsed.machineRef);
+          if (parsed.area) setArea(parsed.area);
+          setFieldErrors({});
+        }}
+      />
 
       <Card className="py-0">
         <CardContent className="p-4 sm:p-5">

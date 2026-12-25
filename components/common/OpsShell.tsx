@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   BarChart3,
+  Brain,
   ChevronRight,
   Home,
   LayoutGrid,
@@ -37,6 +38,12 @@ export function OpsShell({
   const navItems = [
     { href: '/ops', label: 'Dashboard', icon: LayoutGrid, active: pathname === '/ops' },
     {
+      href: '/ops/relaybrain',
+      label: 'RelayBrain',
+      icon: Brain,
+      active: pathname.startsWith('/ops/relaybrain'),
+    },
+    {
       href: '/ops/dispatch',
       label: 'Dispatch',
       icon: Truck,
@@ -65,7 +72,9 @@ export function OpsShell({
   const pageTitle =
     pathname === '/ops'
       ? 'Dashboard'
-      : pathname.startsWith('/ops/dispatch')
+      : pathname.startsWith('/ops/relaybrain')
+        ? 'RelayBrain Intelligence'
+        : pathname.startsWith('/ops/dispatch')
         ? 'Dispatch'
         : pathname.startsWith('/ops/suppliers')
           ? 'Suppliers'

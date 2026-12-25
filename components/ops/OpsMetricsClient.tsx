@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -11,14 +12,16 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertCircle, Download } from 'lucide-react';
+import { AlertCircle, Download, IndianRupee, TrendingDown } from 'lucide-react';
 import { SampleBadge } from '@/components/common/DemoBanner';
 import { OpsShell } from '@/components/common/OpsShell';
 import { StatusChip } from '@/components/common/StatusChip';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -28,8 +31,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { MetricsSummary } from '@/lib/contracts';
-import { formatIstDateTime } from '@/lib/format';
+import {
+  computeAvoidedDowntimeImpact,
+  formatDurationShort,
+} from '@/lib/downtime-economics';
+import { formatInr, formatIstDateTime } from '@/lib/format';
 import { STRINGS } from '@/lib/strings';
+
+const IMPACT_RATE_PRESETS = [10_000, 25_000, 50_000, 100_000] as const;
 
 export function OpsMetricsClient({
   email,
@@ -40,6 +49,12 @@ export function OpsMetricsClient({
 }) {
   const router = useRouter();
   const isSmallN = summary.counts.requests < 10;
+  const [hourlyRateInr, setHourlyRateInr] = useState<number>(25_000);
+
+  const avoidedImpact = useMemo(
+    () => computeAvoidedDowntimeImpact(summary.rows, hourlyRateInr),
+    [summary.rows, hourlyRateInr],
+  );
 
   const chartData = summary.rows
     .filter((r) => r.ttfcMin !== undefined)
@@ -181,6 +196,116 @@ export function OpsMetricsClient({
             </div>
           </div>
         </div>
+
+        {/* Downtime Intelligence Business Impact Card */}
+        <Card className="py-0 border-brand/25 bg-raised shadow-xs">
+          <CardContent className="p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-selected text-brand">
+                  <TrendingDown className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-base font-bold text-ink">
+                      Downtime Intelligence · Estimated Production Losses Avoided
+                    </h2>
+                    <Badge
+                      variant="secondary"
+                      className="border border-brand/20 bg-selected text-brand text-[10px]"
+                    >
+                      Business Impact Metric
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Measures estimated production losses avoided by comparing
+                    buyer&apos;s usual sourcing baseline against actual first
+                    confirmed offer time.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                  <IndianRupee className="h-3 w-3" aria-hidden="true" />
+                  Avg line cost:
+                </span>
+                {IMPACT_RATE_PRESETS.map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => setHourlyRateInr(rate)}
+                    className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                      hourlyRateInr === rate
+                        ? 'border-brand bg-selected text-brand'
+                        : 'border-hairline bg-panel text-muted-foreground hover:text-ink'
+                    }`}
+                  >
+                    ₹{rate / 1000}k/hr
+                  </button>
+                ))}
+                <Input
+                  type="number"
+                  min={0}
+                  step={5000}
+                  value={hourlyRateInr}
+                  onChange={(e) =>
+                    setHourlyRateInr(Math.max(0, Number(e.target.value) || 0))
+                  }
+                  aria-label="Custom assumed plant hourly downtime cost in INR"
+                  className="h-7 w-24 font-mono text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5">
+                <div className="text-xs font-medium text-emerald-900">
+                  Est. Production Losses Avoided
+                </div>
+                <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-emerald-950">
+                  {formatInr(avoidedImpact.estimatedLossesAvoidedInr)}
+                </div>
+                <div className="mt-0.5 text-[11px] text-emerald-800">
+                  At {formatInr(hourlyRateInr)}/hr assumed line downtime
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-hairline bg-panel p-3.5">
+                <div className="text-xs font-medium text-muted-foreground">
+                  Total Sourcing Time Saved
+                </div>
+                <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-ink">
+                  {formatDurationShort(avoidedImpact.totalMinutesSaved)}
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  Avg {formatDurationShort(avoidedImpact.avgMinutesSaved)} faster
+                  per comparable request
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-hairline bg-panel p-3.5">
+                <div className="text-xs font-medium text-muted-foreground">
+                  Comparable Breakdowns
+                </div>
+                <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-ink">
+                  {avoidedImpact.comparableRequestsCount}
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  Requests with both baseline &amp; confirmed offer
+                </div>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              Modeled estimate only: savings scale linearly with the plant&apos;s
+              actual hourly line-stoppage cost.{' '}
+              {summary.includeSample
+                ? 'Includes SAMPLE demo requests.'
+                : 'Based on non-sample requests only.'}
+            </p>
+          </CardContent>
+        </Card>
 
         {/* Chart */}
         {chartData.length > 0 ? (

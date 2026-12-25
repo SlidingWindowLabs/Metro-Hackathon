@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Plus,
   RefreshCw,
+  TrendingDown,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
@@ -18,6 +19,7 @@ import { SampleBadge } from '@/components/common/DemoBanner';
 
 import { OfferStatusChip, StatusChip } from '@/components/common/StatusChip';
 import { OpsShell } from '@/components/common/OpsShell';
+import { RelayBrainPanel } from '@/components/ops/RelayBrainPanel';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
 import type {
   CreatedOfferLink,
@@ -25,8 +27,13 @@ import type {
   DistanceBucket,
   OpsOfferRow,
   OpsRequestDetail,
+  RelayBrainView,
   RequestStatus,
 } from '@/lib/contracts';
+import {
+  DEFAULT_DOWNTIME_ASSUMPTIONS,
+  evaluateOffersWithDowntime,
+} from '@/lib/downtime-economics';
 import { formatInr, formatIstDateTime, formatIstTime, toIstLocalInput } from '@/lib/format';
 import { STRINGS } from '@/lib/strings';
 import { createClient } from '@/lib/supabase/client';
@@ -50,9 +57,11 @@ import {
 export function OpsWorkspaceClient({
   email,
   detail,
+  initialRelayBrain = null,
 }: {
   email?: string;
   detail: OpsRequestDetail;
+  initialRelayBrain?: RelayBrainView | null;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -148,6 +157,35 @@ export function OpsWorkspaceClient({
     () => new Set(detail.offers.map((o) => o.supplierId)),
     [detail.offers],
   );
+
+  const [nowMs] = useState(() => Date.now());
+  const opsDowntimeComparison = useMemo(() => {
+    const confirmed = detail.offers.filter(
+      (o) =>
+        (o.status === 'confirmed' || o.status === 'accepted') &&
+        o.unitPriceInr !== undefined &&
+        o.readyBy !== undefined &&
+        o.deliveryMode !== undefined &&
+        o.condition !== undefined &&
+        o.quantityAvailable !== undefined,
+    );
+    return evaluateOffersWithDowntime(
+      confirmed.map((o) => ({
+        id: o.id,
+        label: o.supplierName,
+        unitPriceInr: o.unitPriceInr!,
+        quantityAvailable: o.quantityAvailable!,
+        requiredQuantity: detail.part.quantity,
+        readyBy: o.readyBy!,
+        deliveryMode: o.deliveryMode!,
+        distanceBucket: o.distanceBucket,
+        condition: o.condition!,
+        exactPartMatch: o.exactPartMatch,
+      })),
+      DEFAULT_DOWNTIME_ASSUMPTIONS,
+      nowMs,
+    );
+  }, [detail.offers, detail.part.quantity, nowMs]);
 
   const filteredSuppliers = useMemo(() => {
     const q = supSearch.trim().toLowerCase();
@@ -453,6 +491,19 @@ export function OpsWorkspaceClient({
 
           {/* Center Column: Sourcing & Offers */}
           <section className="space-y-4 lg:col-span-6">
+            <RelayBrainPanel
+              requestId={detail.id}
+              initialView={initialRelayBrain}
+              isClosed={isClosed}
+              onUseSelectedSuppliers={(ids) => {
+                setSelectedSups(ids.filter((id) => !existingOfferSupplierIds.has(id)));
+                setToast(
+                  `${ids.length} recommended supplier${ids.length === 1 ? '' : 's'} loaded into shortlist below.`,
+                );
+                setTimeout(() => setToast(null), 3500);
+              }}
+            />
+
             {!isClosed ? (
               <div className="rounded-xl border border-hairline bg-raised p-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -609,6 +660,24 @@ export function OpsWorkspaceClient({
               <h2 className="text-sm font-bold text-slate-900">
                 Offers ({detail.offers.length})
               </h2>
+              {opsDowntimeComparison.offers.length >= 2 &&
+              opsDowntimeComparison.bestEconomicOffer ? (
+                <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-950">
+                  <TrendingDown
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <div className="font-semibold">
+                      Downtime Intelligence (at ₹15,000/hr):{' '}
+                      {opsDowntimeComparison.headline}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-emerald-900">
+                      {opsDowntimeComparison.bestEconomicOffer.explanation}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
               {detail.offers.length === 0 ? (
                 <p className="mt-2 text-xs text-slate-500">
                   No suppliers contacted yet.

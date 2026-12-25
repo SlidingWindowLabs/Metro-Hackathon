@@ -21,6 +21,8 @@ export type Database = {
           created_at: string
           id: string
           is_sample: boolean
+          lat: number | null
+          lng: number | null
           phone: string
           plant_name: string
         }
@@ -31,6 +33,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_sample?: boolean
+          lat?: number | null
+          lng?: number | null
           phone: string
           plant_name: string
         }
@@ -40,6 +44,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_sample?: boolean
+          lat?: number | null
+          lng?: number | null
           phone?: string
           plant_name?: string
         }
@@ -210,6 +216,7 @@ export type Database = {
           token_hash: string
           token_revoked_at: string | null
           unit_price_inr: number | null
+          viewed_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -235,6 +242,7 @@ export type Database = {
           token_hash: string
           token_revoked_at?: string | null
           unit_price_inr?: number | null
+          viewed_at?: string | null
         }
         Update: {
           amended_count?: number
@@ -258,6 +266,7 @@ export type Database = {
           supplier_id?: string
           token_hash?: string
           token_revoked_at?: string | null
+          viewed_at?: string | null
           unit_price_inr?: number | null
         }
         Relationships: [
@@ -433,6 +442,181 @@ export type Database = {
           },
         ]
       }
+      sourcing_sessions: {
+        Row: {
+          config: NonNullable<Json>
+          created_at: string
+          current_radius_km: number
+          current_stage: number
+          id: string
+          request_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          config?: NonNullable<Json>
+          created_at?: string
+          current_radius_km?: number
+          current_stage?: number
+          id?: string
+          request_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          config?: NonNullable<Json>
+          created_at?: string
+          current_radius_km?: number
+          current_stage?: number
+          id?: string
+          request_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sourcing_sessions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_recommendation_feedback: {
+        Row: {
+          created_at: string
+          feedback_type: string
+          id: string
+          notes: string | null
+          operator_id: string
+          recommendation_id: string
+          request_id: string
+          supplier_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feedback_type: string
+          id?: string
+          notes?: string | null
+          operator_id: string
+          recommendation_id: string
+          request_id: string
+          supplier_id: string
+        }
+        Update: {
+          created_at?: string
+          feedback_type?: string
+          id?: string
+          notes?: string | null
+          operator_id?: string
+          recommendation_id?: string
+          request_id?: string
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_recommendation_feedback_recommendation_id_fkey"
+            columns: ["recommendation_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_recommendations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_recommendation_feedback_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_recommendation_feedback_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_recommendations: {
+        Row: {
+          created_at: string
+          distance_km: number | null
+          distance_source: string
+          excluded: boolean
+          excluded_reason: string | null
+          id: string
+          inventory_freshness_state: string
+          overall_score: number
+          reasons: NonNullable<Json>
+          request_id: string
+          score_breakdown: NonNullable<Json>
+          session_id: string
+          stage: number
+          supplier_id: string
+          weaknesses: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          distance_km?: number | null
+          distance_source?: string
+          excluded?: boolean
+          excluded_reason?: string | null
+          id?: string
+          inventory_freshness_state?: string
+          overall_score: number
+          reasons?: NonNullable<Json>
+          request_id: string
+          score_breakdown?: NonNullable<Json>
+          session_id: string
+          stage: number
+          supplier_id: string
+          weaknesses?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          distance_km?: number | null
+          distance_source?: string
+          excluded?: boolean
+          excluded_reason?: string | null
+          id?: string
+          inventory_freshness_state?: string
+          overall_score?: number
+          reasons?: NonNullable<Json>
+          request_id?: string
+          score_breakdown?: NonNullable<Json>
+          session_id?: string
+          stage?: number
+          supplier_id?: string
+          weaknesses?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_recommendations_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_recommendations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sourcing_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_recommendations_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppliers: {
         Row: {
           address: string | null
@@ -444,8 +628,11 @@ export type Database = {
           gst_number: string | null
           id: string
           is_sample: boolean
+          lat: number | null
+          lng: number | null
           name: string
           phone: string
+          status: string
           type: Database["public"]["Enums"]["supplier_type"]
           verification_note: string | null
           verified_at: string | null
@@ -461,8 +648,11 @@ export type Database = {
           gst_number?: string | null
           id?: string
           is_sample?: boolean
+          lat?: number | null
+          lng?: number | null
           name: string
           phone: string
+          status?: string
           type: Database["public"]["Enums"]["supplier_type"]
           verification_note?: string | null
           verified_at?: string | null
@@ -477,8 +667,11 @@ export type Database = {
           gst_number?: string | null
           id?: string
           is_sample?: boolean
+          lat?: number | null
+          lng?: number | null
           name?: string
           phone?: string
+          status?: string
           type?: Database["public"]["Enums"]["supplier_type"]
           verification_note?: string | null
           verified_at?: string | null

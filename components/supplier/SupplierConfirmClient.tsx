@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
+import { VoiceProcurementBar } from '@/components/voice/VoiceProcurementBar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -228,6 +229,33 @@ export function SupplierConfirmClient({
           </p>
         </CardContent>
       </Card>
+
+      <VoiceProcurementBar
+        mode="supplier"
+        onParsed={(parsed) => {
+          setErrorMsg(null);
+          if (parsed.decision === 'decline') {
+            setShowForm(false);
+            if (parsed.notes) setNotes(parsed.notes);
+            return;
+          }
+          setShowForm(true);
+          if (parsed.condition) setCondition(parsed.condition);
+          if (parsed.quantityAvailable) {
+            setQuantityAvailable(String(parsed.quantityAvailable));
+          }
+          if (parsed.unitPriceInr !== undefined) {
+            setUnitPriceInr(String(parsed.unitPriceInr));
+          }
+          if (parsed.deliveryMode) setDeliveryMode(parsed.deliveryMode);
+          if (parsed.readyByLocal) setReadyByLocal(parsed.readyByLocal);
+          if (parsed.partNumberConfirmed) {
+            setPartNumberConfirmed(parsed.partNumberConfirmed);
+          }
+          if (parsed.notes) setNotes(parsed.notes);
+          setFieldErrors({});
+        }}
+      />
 
       <Card className="py-0">
         <CardContent className="p-5 sm:p-6 space-y-4">
