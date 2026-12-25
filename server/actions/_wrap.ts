@@ -33,14 +33,10 @@ export async function guarded<T>(
       code: 'internal',
       ms: Date.now() - start,
     });
-    const safeMsg =
-      e instanceof Error && e.message.includes('SUPABASE_SECRET_KEY')
-        ? e.message
-        : 'Something went wrong';
     return {
       ok: false,
       code: 'internal',
-      message: safeMsg,
+      message: 'Something went wrong',
       ref: reqId,
     };
   }

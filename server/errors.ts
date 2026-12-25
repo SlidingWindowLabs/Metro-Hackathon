@@ -25,12 +25,14 @@ export function fail(
   code: ErrorCode,
   message: string,
   fieldErrors?: Record<string, string>,
+  ref?: string,
 ): Extract<Result<never>, { ok: false }> {
   return {
     ok: false,
     code,
     message,
     ...(fieldErrors ? { fieldErrors } : {}),
+    ...(ref ? { ref } : {}),
   };
 }
 
