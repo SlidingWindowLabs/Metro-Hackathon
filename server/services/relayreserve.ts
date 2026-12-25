@@ -670,6 +670,7 @@ export async function createWarehouseLocation(
   input: unknown,
   _actorId: string,
 ): Promise<Result<WarehouseLocation>> {
+  void _actorId;
   const parsed = WarehouseLocationInputSchema.safeParse(input);
   if (!parsed.success) return zodFail(parsed.error.issues);
 
@@ -756,6 +757,7 @@ export async function updateInventoryItem(
   input: unknown,
   _actorId: string,
 ): Promise<Result<WarehouseInventoryItem>> {
+  void _actorId;
   const parsed = WarehouseInventoryUpdateSchema.safeParse(input);
   if (!parsed.success) return zodFail(parsed.error.issues);
 

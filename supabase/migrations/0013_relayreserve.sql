@@ -261,6 +261,28 @@ create table if not exists public.replenishment_audit_logs (
 create index if not exists replenishment_audit_logs_order_idx
   on public.replenishment_audit_logs (replenishment_order_id, created_at desc);
 
+-- Covering indexes for RelayReserve foreign keys
+create index if not exists warehouse_inventory_product_idx
+  on public.warehouse_inventory (product_id) where product_id is not null;
+create index if not exists replenishment_alerts_inv_idx
+  on public.replenishment_alerts (inventory_id);
+create index if not exists replenishment_orders_alert_idx
+  on public.replenishment_orders (alert_id) where alert_id is not null;
+create index if not exists replenishment_orders_inv_idx
+  on public.replenishment_orders (inventory_id);
+create index if not exists replenishment_orders_req_idx
+  on public.replenishment_orders (linked_request_id) where linked_request_id is not null;
+create index if not exists replenishment_order_suppliers_sup_idx
+  on public.replenishment_order_suppliers (supplier_id);
+create index if not exists replenishment_order_suppliers_offer_idx
+  on public.replenishment_order_suppliers (offer_id) where offer_id is not null;
+create index if not exists replenishment_receipts_wh_idx
+  on public.replenishment_receipts (warehouse_id);
+create index if not exists replenishment_receipts_inv_idx
+  on public.replenishment_receipts (inventory_id);
+create index if not exists replenishment_receipts_sup_idx
+  on public.replenishment_receipts (supplier_id) where supplier_id is not null;
+
 -- 10. Atomic RPC: record_inventory_movement
 create or replace function public.record_inventory_movement(
   p_warehouse_id uuid,

@@ -18,8 +18,10 @@ type Row = Record<string, unknown>;
 
 function createInMemoryDb() {
   let seq = 1;
-  const nextId = (_prefix: string) =>
-    `00000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
+  const nextId = (_prefix: string) => {
+    void _prefix;
+    return `00000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
+  };
 
   const tables: Record<string, Row[]> = {
     warehouse_locations: [],
