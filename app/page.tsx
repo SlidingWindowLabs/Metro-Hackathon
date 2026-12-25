@@ -1,75 +1,90 @@
 import Link from 'next/link';
-import { ArrowRight, Camera, CheckCircle2, Clock } from 'lucide-react';
+import {
+  ArrowRight,
+  ScanLine,
+  ListChecks,
+  PackageCheck,
+  Search,
+} from 'lucide-react';
 import { PublicShell } from '@/components/common/PublicShell';
-import { GearAssembly } from '@/components/home/GearAssembly';
-import { Button } from '@/components/ui/button';
+import { Bearing } from '@/components/home/Bearing';
 import { STRINGS } from '@/lib/strings';
+
+const steps = [
+  {
+    icon: ScanLine,
+    title: 'Identify the part',
+    detail: 'Enter the part number or upload a clear photo of the label.',
+  },
+  {
+    icon: ListChecks,
+    title: 'Compare offers',
+    detail:
+      'Check stock photos, prices and pickup times from nearby suppliers.',
+  },
+  {
+    icon: PackageCheck,
+    title: 'Pick up your part',
+    detail: 'Accept an offer, collect the part and confirm it fits.',
+  },
+];
 
 export default function HomePage() {
   return (
     <PublicShell wide>
-      <section className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:py-10 lg:px-8 lg:py-12 space-y-6">
-        <div className="grid overflow-hidden rounded-2xl border border-hairline bg-[#0F172A] text-white shadow-md lg:grid-cols-[1.05fr_1fr]">
-          <div className="flex flex-col items-start justify-center px-6 py-10 sm:p-12 xl:p-14">
-            <h1 className="max-w-[9.5em] font-display text-[clamp(2.4rem,5vw,4.75rem)] leading-[0.98] tracking-[-0.03em]">
-              {STRINGS.home.title}
+      <div className="bg-linear-to-br from-white to-[#eaf1fc]">
+        <div className="mx-auto grid max-w-[1280px] items-center px-5 pt-11 sm:px-8 md:grid-cols-[1.05fr_1fr] md:py-12 lg:py-10">
+          <div>
+            <h1 className="text-[clamp(2.4rem,5.6vw,4.9rem)] leading-[1.04] tracking-[-0.055em]">
+              {STRINGS.home.title}{' '}
+              <span className="block text-brand">near you.</span>
             </h1>
-            <p className="mt-5 max-w-[34ch] text-base leading-relaxed text-slate-300 sm:text-lg">
+            <p className="mt-5 max-w-[43ch] text-pretty text-base leading-relaxed text-muted-foreground lg:text-xl lg:leading-8">
               {STRINGS.home.subtitle}
             </p>
-            <Button
-              size="lg"
-              nativeButton={false}
-              className="mt-7 min-h-12 rounded-xl px-6 text-base shadow-sm"
-              render={
-                <Link href="/new" data-testid="home-request-cta" />
-              }
-            >
-              <span>{STRINGS.home.cta}</span>
-              <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
-            </Button>
+            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+              <Link
+                href="/new"
+                data-testid="home-request-cta"
+                className="inline-flex min-h-13 items-center justify-center gap-4 rounded-md bg-brand px-6 font-semibold text-white shadow-sm transition-colors hover:bg-brand-dark max-sm:w-full"
+              >
+                {STRINGS.home.cta}
+                <ArrowRight size={19} aria-hidden />
+              </Link>
+              <Link
+                href="/requests"
+                className="inline-flex min-h-11 items-center justify-center gap-2 font-semibold hover:text-brand max-sm:w-full"
+              >
+                <Search size={18} aria-hidden /> Track a request
+              </Link>
+            </div>
           </div>
-          <div className="gear-grid grid items-center border-t border-slate-800 bg-panel p-5 sm:p-8 lg:border-t-0 lg:border-l lg:border-hairline">
-            <GearAssembly />
-          </div>
+          <Bearing />
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex items-start gap-3 rounded-xl border border-hairline bg-raised p-4 shadow-xs">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-selected text-brand">
-              <Clock className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Describe the part</h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Enter the part number or upload a photo of the label.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-xl border border-hairline bg-raised p-4 shadow-xs">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-selected text-brand">
-              <Camera className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Verified stock photos</h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Nearby dealers reply with price, ready-by time, and an actual item photo.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-xl border border-hairline bg-raised p-4 shadow-xs">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Accept and pick up</h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Choose the fastest or lowest-cost offer and confirm once fitted.
-              </p>
-            </div>
-          </div>
+      </div>
+      <section className="border-t border-hairline">
+        <div className="mx-auto max-w-[1280px] px-5 py-9 sm:px-8 lg:py-10">
+          <h2 className="text-2xl tracking-tight lg:text-3xl">How it works</h2>
+          <ol className="mt-7 grid gap-7 md:grid-cols-3 md:gap-0">
+            {steps.map(({ icon: Icon, title, detail }) => (
+              <li
+                key={title}
+                className="flex gap-4 md:px-5 md:first:pl-0 md:last:pr-0 md:not-first:border-l md:border-hairline lg:px-10"
+              >
+                <Icon
+                  className="mt-0.5 size-8 shrink-0 text-brand"
+                  strokeWidth={1.6}
+                  aria-hidden
+                />
+                <div>
+                  <h3 className="text-lg">{title}</h3>
+                  <p className="mt-1.5 max-w-[36ch] leading-relaxed text-muted-foreground">
+                    {detail}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
     </PublicShell>

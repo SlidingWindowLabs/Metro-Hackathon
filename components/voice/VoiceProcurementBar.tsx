@@ -3,13 +3,11 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import {
   CheckCircle2,
-  Languages,
   Mic,
   MicOff,
   Sparkles,
   Wand2,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -166,21 +164,14 @@ export function VoiceProcurementBar(props: VoiceProcurementBarProps) {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-bold text-ink">
                 {props.mode === 'buyer'
-                  ? 'Voice-First Procurement Agent'
-                  : 'Dictate Your Stock Quote'}
+                  ? 'Describe the part by voice'
+                  : 'Dictate your quote'}
               </h2>
-              <Badge
-                variant="secondary"
-                className="border border-brand/20 bg-raised text-brand text-[10px]"
-              >
-                <Languages className="h-3 w-3" aria-hidden="true" />
-                Hindi · Marathi · English
-              </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {props.mode === 'buyer'
-                ? 'Speak naturally in Hinglish, Marathi, or English — auto-fills part code, quantity, machine, and urgency.'
-                : 'Speak stock availability, price, ready-by time, and pickup/delivery — fills the confirmation form below.'}
+                ? 'Say the part number, quantity, machine and when you need it.'
+                : 'Say how many you have, the price, when they will be ready and how the buyer can collect them.'}
             </p>
           </div>
         </div>
@@ -192,7 +183,7 @@ export function VoiceProcurementBar(props: VoiceProcurementBarProps) {
               key={item.code}
               type="button"
               onClick={() => setLang(item.code)}
-              className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+              className={`rounded-md border px-2 py-1 text-xs font-semibold transition-colors ${
                 lang === item.code
                   ? 'border-brand bg-brand text-white'
                   : 'border-hairline bg-raised text-muted-foreground hover:text-ink'
@@ -223,7 +214,7 @@ export function VoiceProcurementBar(props: VoiceProcurementBarProps) {
             ) : (
               <>
                 <Mic className="h-4 w-4" aria-hidden="true" />
-                <span>{speechSupported ? 'Tap to Speak' : 'Voice Input'}</span>
+                <span>{speechSupported ? 'Start speaking' : 'Voice Input'}</span>
               </>
             )}
           </Button>
@@ -251,16 +242,16 @@ export function VoiceProcurementBar(props: VoiceProcurementBarProps) {
                 : 'e.g. "Haan hai, 5 piece new sealed stock mein hai. Price 480 rupay per piece, 30 minute mein pickup ready."'
             }
             aria-label="Voice transcript"
-            className="bg-raised text-xs leading-relaxed"
+            className="bg-raised text-sm leading-relaxed"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             {voiceError ? (
-              <span className="text-[11px] font-medium text-amber-800">
+              <span className="text-xs font-medium text-amber-800">
                 {voiceError}
               </span>
             ) : (
-              <span className="text-[11px] text-muted-foreground">
-                Edit transcript if needed, then extract into form fields.
+              <span className="text-sm text-muted-foreground">
+                Check the transcript before filling the form.
               </span>
             )}
             <Button
@@ -273,7 +264,7 @@ export function VoiceProcurementBar(props: VoiceProcurementBarProps) {
               className="bg-raised"
             >
               <Wand2 className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-              <span>Extract &amp; Fill Form</span>
+              <span>Fill form</span>
             </Button>
           </div>
         </div>
@@ -281,7 +272,7 @@ export function VoiceProcurementBar(props: VoiceProcurementBarProps) {
 
       {/* Extracted Field Chips */}
       {extracted.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-2 text-xs">
           <span className="inline-flex items-center gap-1 font-semibold text-emerald-900">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
             Filled into form:

@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { AlertTriangle, ArrowLeft, Loader2, Moon, Zap } from 'lucide-react';
+import { AlertTriangle, Loader2, Moon, Zap } from 'lucide-react';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
 import { VoiceProcurementBar } from '@/components/voice/VoiceProcurementBar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -233,23 +232,11 @@ export function RequestForm({
   ];
 
   return (
-    <div className="animate-panel space-y-3">
+    <div className="animate-panel space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-ink"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Home</span>
-          </Link>
-          <span className="text-line">/</span>
-          <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            {STRINGS.newRequest.title}
-          </h1>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Takes ~60s · Part number or photo required · * required
+        <h1 className="text-2xl tracking-tight sm:text-3xl">{STRINGS.newRequest.title}</h1>
+        <p className="text-sm text-muted-foreground">
+          Include a part number or photo. Fields marked * are required.
         </p>
       </div>
 
@@ -329,14 +316,15 @@ export function RequestForm({
                   <button
                     type="button"
                     onClick={() => setIsEmergency(false)}
+                    aria-pressed={!isEmergency}
                     data-testid="mode-normal"
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-md px-2 py-2 text-sm font-semibold transition-colors ${
                       !isEmergency
                         ? 'bg-selected text-brand'
                         : 'text-muted-foreground hover:text-ink'
                     }`}
                   >
-                    Normal request
+                    Standard
                   </button>
                   <button
                     type="button"
@@ -344,15 +332,16 @@ export function RequestForm({
                       setIsEmergency(true);
                       setUrgency('now');
                     }}
+                    aria-pressed={isEmergency}
                     data-testid="mode-emergency"
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold transition-colors ${
                       isEmergency
                         ? 'bg-indigo-600 text-white'
                         : 'text-muted-foreground hover:text-ink'
                     }`}
                   >
                     <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Emergency (NightShift 24/7)</span>
+                    <span>Emergency 24/7</span>
                   </button>
                 </div>
               </div>
@@ -582,7 +571,7 @@ export function RequestForm({
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-1">
                       <Label htmlFor="neededByLocal">Needed by (IST) *</Label>
-                      <div className="flex gap-2 text-[11px] font-semibold">
+                      <div className="flex gap-2 text-xs font-semibold">
                         <button
                           type="button"
                           onClick={() => setNeededByLocal(getPresetIst('2h'))}
@@ -617,7 +606,7 @@ export function RequestForm({
                       onChange={(e) => setNeededByLocal(e.target.value)}
                       aria-invalid={Boolean(fieldErrors.neededByLocal)}
                       data-testid="new-needed-by"
-                      className="h-9 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                     />
                     {fieldErrors.neededByLocal ? (
                       <p className="text-xs font-medium text-danger-text">
@@ -691,7 +680,7 @@ export function RequestForm({
                     <legend className="text-sm font-bold text-ink">
                       About you
                     </legend>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Use fictional demo details
                     </span>
                   </div>

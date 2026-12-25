@@ -5,8 +5,8 @@
 @theme inline {
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
   --shadow-sm:
     0 1px 3px 0 rgb(15 23 42 / 0.07), 0 1px 2px -1px rgb(15 23 42 / 0.05);
@@ -21,8 +21,8 @@
   --color-line: #cbd5e1;
   --color-hairline: #e2e8f0;
   --color-muted-ink: #475569;
-  --color-brand: #005387;
-  --color-brand-dark: #003b60;
+  --color-brand: #1554c6;
+  --color-brand-dark: #103e93;
   --color-signal-yellow: #f59e0b;
   --color-danger: #b91c1c;
   --color-success: #15803d;
@@ -30,12 +30,12 @@
   --color-success-text: #15803d;
   --color-on-signal: #ffffff;
   --color-on-yellow: #0f172a;
-  --color-link: #005387;
+  --color-link: #1554c6;
   --color-hover: #f1f5f9;
-  --color-focus: #005387;
-  --color-disabled: #94a3b8;
+  --color-focus: #1554c6;
+  --color-disabled: #64748b;
   --color-selected: #eff6ff;
-  --color-chart-1: #005387;
+  --color-chart-1: #1554c6;
   --color-chart-2: #b91c1c;
   --color-chart-3: #15803d;
   --color-chart-4: #0f172a;
@@ -170,35 +170,6 @@ dialog::backdrop {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
-}
-
-@keyframes gear-rotation {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-@utility gear-turn {
-  animation: gear-rotation var(--gear-duration) linear infinite
-    var(--gear-direction);
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@utility gear-grid {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--color-ink) 7%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--color-ink) 7%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 22px 22px;
 }
 
 @keyframes panel-enter {
