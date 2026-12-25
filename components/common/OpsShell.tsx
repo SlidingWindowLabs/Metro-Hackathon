@@ -16,6 +16,7 @@ import {
   Search,
   Truck,
   Users,
+  Warehouse,
   Wrench,
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -42,6 +43,12 @@ export function OpsShell({
       label: 'RelayBrain',
       icon: Brain,
       active: pathname.startsWith('/ops/relaybrain'),
+    },
+    {
+      href: '/ops/reserve',
+      label: 'RelayReserve',
+      icon: Warehouse,
+      active: pathname.startsWith('/ops/reserve'),
     },
     {
       href: '/ops/dispatch',
@@ -74,7 +81,9 @@ export function OpsShell({
       ? 'Dashboard'
       : pathname.startsWith('/ops/relaybrain')
         ? 'RelayBrain Intelligence'
-        : pathname.startsWith('/ops/dispatch')
+        : pathname.startsWith('/ops/reserve')
+          ? 'RelayReserve'
+          : pathname.startsWith('/ops/dispatch')
         ? 'Dispatch'
         : pathname.startsWith('/ops/suppliers')
           ? 'Suppliers'

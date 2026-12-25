@@ -1139,3 +1139,445 @@ export type NotificationItem = {
   readAt?: string;
   createdAt: string;
 };
+
+/* ---------- RelayReserve: Warehouse Inventory & Replenishment ---------- */
+
+export const RESERVE_STOCK_STATUSES = [
+  'normal',
+  'low_stock',
+  'critical_stock',
+  'out_of_stock',
+] as const;
+export type ReserveStockStatus = (typeof RESERVE_STOCK_STATUSES)[number];
+
+export const RESERVE_MOVEMENT_TYPES = [
+  'stock_received',
+  'stock_issued',
+  'stock_reserved',
+  'reservation_released',
+  'stock_adjustment',
+  'damaged_stock',
+] as const;
+export type ReserveMovementType = (typeof RESERVE_MOVEMENT_TYPES)[number];
+
+export const RESERVE_ALERT_SEVERITIES = [
+  'low_stock',
+  'critical_stock',
+  'out_of_stock',
+] as const;
+export type ReserveAlertSeverity = (typeof RESERVE_ALERT_SEVERITIES)[number];
+
+export const RESERVE_ALERT_STATUSES = [
+  'active',
+  'acknowledged',
+  'resolved',
+] as const;
+export type ReserveAlertStatus = (typeof RESERVE_ALERT_STATUSES)[number];
+
+export const RESERVE_PO_STATUSES = [
+  'draft_generated',
+  'pending_approval',
+  'approved',
+  'submitted',
+  'supplier_accepted',
+  'partially_fulfilled',
+  'fulfilled',
+  'received',
+  'closed',
+  'rejected',
+  'cancelled',
+  'supplier_declined',
+  'expired',
+] as const;
+export type ReservePoStatus = (typeof RESERVE_PO_STATUSES)[number];
+
+export const RESERVE_APPROVAL_STATUSES = [
+  'pending',
+  'approved',
+  'rejected',
+] as const;
+export type ReserveApprovalStatus = (typeof RESERVE_APPROVAL_STATUSES)[number];
+
+export const RESERVE_SUPPLIER_SELECTION_STATUSES = [
+  'recommended',
+  'selected',
+  'removed',
+  'replaced',
+  'finalized',
+] as const;
+export type ReserveSupplierSelectionStatus =
+  (typeof RESERVE_SUPPLIER_SELECTION_STATUSES)[number];
+
+export const RESERVE_SUPPLIER_RESPONSE_STATUSES = [
+  'pending',
+  'requested',
+  'quoted',
+  'accepted',
+  'declined',
+] as const;
+export type ReserveSupplierResponseStatus =
+  (typeof RESERVE_SUPPLIER_RESPONSE_STATUSES)[number];
+
+export const RESERVE_ROLES = [
+  'warehouse_admin',
+  'procurement_operator',
+  'purchase_approver',
+  'system_admin',
+] as const;
+export type ReserveRole = (typeof RESERVE_ROLES)[number];
+
+export const RESERVE_PO_TRANSITIONS: Record<
+  ReservePoStatus,
+  readonly ReservePoStatus[]
+> = {
+  draft_generated: ['pending_approval', 'cancelled'],
+  pending_approval: ['approved', 'rejected', 'cancelled'],
+  approved: ['submitted', 'cancelled'],
+  submitted: ['supplier_accepted', 'supplier_declined', 'expired', 'cancelled'],
+  supplier_accepted: ['partially_fulfilled', 'fulfilled', 'received', 'cancelled'],
+  partially_fulfilled: ['partially_fulfilled', 'fulfilled', 'received', 'cancelled'],
+  fulfilled: ['received', 'closed'],
+  received: ['closed'],
+  closed: [],
+  rejected: [],
+  cancelled: [],
+  supplier_declined: ['submitted', 'cancelled'],
+  expired: [],
+};
+
+export const WarehouseLocationInputSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(32)
+    .regex(/^[A-Za-z0-9_-]+$/),
+  address: z.string().trim().max(300).optional(),
+  area: z.string().trim().min(2).max(120),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+  status: z.enum(['active', 'inactive']).default('active'),
+});
+
+export const WarehouseInventoryCreateSchema = z.object({
+  warehouseId: z.string().uuid(),
+  productId: z.string().uuid().optional().nullable(),
+  partName: z.string().trim().min(2).max(200),
+  partNumber: z.string().trim().min(1).max(100),
+  manufacturer: z.string().trim().max(120).optional().nullable(),
+  category: z.string().trim().min(2).max(120),
+  physicalQuantity: z.number().int().min(0),
+  reservedQuantity: z.number().int().min(0).default(0),
+  pendingDemand: z.number().int().min(0).default(0),
+  minimumStockLevel: z.number().int().min(0),
+  reorderQuantity: z.number().int().min(1),
+  leadTimeDays: z.number().int().min(1).max(365).default(3),
+  shelfLocation: z.string().trim().max(64).optional().nullable(),
+});
+
+export const WarehouseInventoryUpdateSchema = z
+  .object({
+    partName: z.string().trim().min(2).max(200).optional(),
+    manufacturer: z.string().trim().max(120).optional().nullable(),
+    category: z.string().trim().min(2).max(120).optional(),
+    pendingDemand: z.number().int().min(0).optional(),
+    minimumStockLevel: z.number().int().min(0).optional(),
+    reorderQuantity: z.number().int().min(1).optional(),
+    leadTimeDays: z.number().int().min(1).max(365).optional(),
+    shelfLocation: z.string().trim().max(64).optional().nullable(),
+  })
+  .refine((v) => Object.keys(v).length > 0, {
+    message: 'At least one field must be provided',
+  });
+
+export const InventoryMovementInputSchema = z.object({
+  warehouseId: z.string().uuid(),
+  inventoryId: z.string().uuid(),
+  movementType: z.enum(RESERVE_MOVEMENT_TYPES),
+  quantity: z.number().int(),
+  referenceType: z.string().trim().max(64).optional().nullable(),
+  referenceId: z.string().trim().max(128).optional().nullable(),
+  notes: z.string().trim().max(500).optional().nullable(),
+});
+
+export const ReserveWeightsSchema = z
+  .object({
+    exactPartMatch: z.number().min(0).max(1),
+    fulfilmentReliability: z.number().min(0).max(1),
+    responseSpeed: z.number().min(0).max(1),
+    priceCompetitiveness: z.number().min(0).max(1),
+    deliveryLeadTime: z.number().min(0).max(1),
+    verificationStatus: z.number().min(0).max(1),
+  })
+  .refine(
+    (w) => {
+      const sum =
+        w.exactPartMatch +
+        w.fulfilmentReliability +
+        w.responseSpeed +
+        w.priceCompetitiveness +
+        w.deliveryLeadTime +
+        w.verificationStatus;
+      return Math.abs(sum - 1) < 0.01;
+    },
+    { message: 'Weights must sum to 1.0' }
+  );
+
+export const UpdateDraftPoSchema = z.object({
+  orderQuantity: z.number().int().min(1).optional(),
+  requiredDeliveryDate: z.string().datetime().optional().nullable(),
+  estimatedUnitPriceInr: z.number().min(0).optional().nullable(),
+  submitForApproval: z.boolean().optional(),
+  selectedSupplierIds: z.array(z.string().uuid()).max(10).optional(),
+});
+
+export const ApprovePoSchema = z.object({
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const RejectPoSchema = z.object({
+  rejectionReason: z.string().trim().min(3).max(500),
+});
+
+export const SubmitPoSchema = z.object({
+  supplierIds: z.array(z.string().uuid()).min(1).max(5),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const FinalizeSupplierSchema = z.object({
+  supplierId: z.string().uuid(),
+  quotedPriceInr: z.number().min(0).optional().nullable(),
+  estimatedDeliveryDays: z.number().int().min(1).max(365).optional().nullable(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const VerifyReceiptSchema = z
+  .object({
+    supplierId: z.string().uuid().optional().nullable(),
+    receivedQuantity: z.number().int().min(0),
+    damagedQuantity: z.number().int().min(0).default(0),
+    invoiceRef: z.string().trim().max(120).optional().nullable(),
+    notes: z.string().trim().max(500).optional().nullable(),
+  })
+  .refine((v) => v.damagedQuantity <= v.receivedQuantity, {
+    message: 'Damaged quantity cannot exceed received quantity',
+    path: ['damagedQuantity'],
+  });
+
+export type ReserveWeights = z.infer<typeof ReserveWeightsSchema>;
+
+export type WarehouseLocation = {
+  id: string;
+  name: string;
+  code: string;
+  address?: string | null;
+  area: string;
+  lat?: number | null;
+  lng?: number | null;
+  status: 'active' | 'inactive';
+  createdAt: string;
+};
+
+export type WarehouseInventoryItem = {
+  id: string;
+  warehouseId: string;
+  productId?: string | null;
+  partName: string;
+  partNumber: string;
+  partNumberNorm: string;
+  manufacturer?: string | null;
+  category: string;
+  physicalQuantity: number;
+  reservedQuantity: number;
+  availableQuantity: number;
+  pendingDemand: number;
+  minimumStockLevel: number;
+  reorderQuantity: number;
+  leadTimeDays: number;
+  shelfLocation?: string | null;
+  stockStatus: ReserveStockStatus;
+  updatedAt: string;
+  createdAt: string;
+};
+
+export type InventoryMovementRecord = {
+  id: string;
+  warehouseId: string;
+  inventoryId: string;
+  movementType: ReserveMovementType;
+  quantity: number;
+  physicalBefore: number;
+  physicalAfter: number;
+  reservedBefore: number;
+  reservedAfter: number;
+  referenceType?: string | null;
+  referenceId?: string | null;
+  performedBy?: string | null;
+  notes?: string | null;
+  createdAt: string;
+};
+
+export type ReplenishmentAlert = {
+  id: string;
+  warehouseId: string;
+  inventoryId: string;
+  availableQuantity: number;
+  threshold: number;
+  reorderQuantity: number;
+  pendingDemand: number;
+  severity: ReserveAlertSeverity;
+  status: ReserveAlertStatus;
+  stockoutRisk?: string | null;
+  recommendedAction?: string | null;
+  createdAt: string;
+  resolvedAt?: string | null;
+};
+
+export type ReplenishmentOrderSupplier = {
+  id: string;
+  replenishmentOrderId: string;
+  supplierId: string;
+  supplierName?: string;
+  supplierArea?: string;
+  recommendationRank?: number | null;
+  recommendationScore?: number | null;
+  scoreBreakdown: Record<string, number>;
+  explanation?: string | null;
+  isManualSelection: boolean;
+  selectionStatus: ReserveSupplierSelectionStatus;
+  quotedPriceInr?: number | null;
+  estimatedDeliveryDays?: number | null;
+  supplierResponseStatus: ReserveSupplierResponseStatus;
+  offerId?: string | null;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ReplenishmentOrder = {
+  id: string;
+  poRef: string;
+  warehouseId: string;
+  inventoryId: string;
+  alertId?: string | null;
+  partName: string;
+  partNumber: string;
+  partNumberNorm: string;
+  manufacturer?: string | null;
+  category: string;
+  availableStockAtCreation: number;
+  orderQuantity: number;
+  receivedQuantity: number;
+  damagedQuantity: number;
+  requiredDeliveryDate?: string | null;
+  estimatedUnitPriceInr?: number | null;
+  estimatedTotalInr?: number | null;
+  status: ReservePoStatus;
+  approvalStatus: ReserveApprovalStatus;
+  createdBy?: string | null;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  rejectionReason?: string | null;
+  linkedRequestId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  suppliers?: ReplenishmentOrderSupplier[];
+};
+
+export type ReplenishmentReceipt = {
+  id: string;
+  replenishmentOrderId: string;
+  warehouseId: string;
+  inventoryId: string;
+  supplierId?: string | null;
+  receivedQuantity: number;
+  damagedQuantity: number;
+  acceptedQuantity: number;
+  invoiceRef?: string | null;
+  notes?: string | null;
+  receivedBy?: string | null;
+  receivedAt: string;
+};
+
+export type ReplenishmentAuditLog = {
+  id: string;
+  replenishmentOrderId: string;
+  actorId?: string | null;
+  actorRole?: string | null;
+  action: string;
+  details: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type ReserveDashboardSummary = {
+  warehouseCount: number;
+  totalSkus: number;
+  lowStockCount: number;
+  criticalStockCount: number;
+  outOfStockCount: number;
+  activeAlertsCount: number;
+  pendingApprovalPosCount: number;
+  openOrdersCount: number;
+};
+
+export type ReserveSupplierCandidate = {
+  supplierId: string;
+  supplierName: string;
+  supplierArea: string;
+  rank: number;
+  score: number;
+  scoreBreakdown: {
+    exactPartMatch: number;
+    fulfilmentReliability: number;
+    responseSpeed: number;
+    priceCompetitiveness: number;
+    deliveryLeadTime: number;
+    verificationStatus: number;
+  };
+  insufficientHistory: boolean;
+  quotedPriceInr?: number;
+  estimatedDeliveryDays?: number;
+  explanation: string;
+};
+
+export type ReserveEligibleSupplier = {
+  id: string;
+  name: string;
+  type: 'dealer' | 'repair_shop' | 'factory';
+  area: string;
+  categories: string[];
+  brands: string[];
+  verified: boolean;
+  status: string;
+};
+
+export type ReserveDashboardFilters = {
+  warehouseId?: string;
+  category?: string;
+  stockStatus?: ReserveStockStatus | 'all';
+  search?: string;
+  poStatus?: ReservePoStatus | 'all';
+};
+
+export type StockMonitorRunResult = {
+  checkedCount: number;
+  alertsCreated: number;
+  alertsResolved: number;
+  draftsCreated: number;
+  duplicatesSkipped: number;
+  notificationsSent: number;
+  evaluatedAt: string;
+};
+
+export type ReserveDashboardView = {
+  summary: ReserveDashboardSummary;
+  warehouses: WarehouseLocation[];
+  inventory: WarehouseInventoryItem[];
+  alerts: ReplenishmentAlert[];
+  orders: ReplenishmentOrder[];
+  movements: InventoryMovementRecord[];
+  eligibleSuppliers: ReserveEligibleSupplier[];
+  auditLogs: ReplenishmentAuditLog[];
+  receipts: ReplenishmentReceipt[];
+};
