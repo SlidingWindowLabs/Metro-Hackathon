@@ -68,52 +68,61 @@ export async function POST(req: Request) {
   const data = parsed.data;
   let res: Result<{ path: string; uploadToken: string; signedUrl: string }>;
 
-  if (data.kind === 'request') {
-    const ipHash = hashIp(getClientIp(req));
-    const allowed = await hitRateLimit(`sign:${ipHash}`, 30, 3600);
-    if (!allowed) {
-      return respond(
-        fail('rate_limited', 'Too many upload requests. Please wait.'),
-        429,
-        reqId,
-      );
+  try {
+    if (data.kind === 'request') {
+      const ipHash = hashIp(getClientIp(req));
+      const allowed = await hitRateLimit(`sign:${ipHash}`, 30, 3600);
+      if (!allowed) {
+        return respond(
+          fail('rate_limited', 'Too many upload requests. Please wait.'),
+          429,
+          reqId,
+        );
+      }
+      res = await signUpload('request', {
+        contentType: data.contentType,
+        size: data.size,
+      });
+    } else if (data.kind === 'offer') {
+      const authOffer = await authorizeOfferUpload(data.token);
+      if (!authOffer.ok) {
+        return respond(authOffer, STATUS_BY_CODE[authOffer.code], reqId);
+      }
+      const allowed = await hitRateLimit(`sign:${authOffer.data.tokenHash}`, 20, 3600);
+      if (!allowed) {
+        return respond(
+          fail('rate_limited', 'Too many upload requests. Please wait.'),
+          429,
+          reqId,
+        );
+      }
+      res = await signUpload('offer', {
+        offerId: authOffer.data.offerId,
+        contentType: data.contentType,
+        size: data.size,
+      });
+    } else {
+      const auth = await operatorOrForbidden();
+      if (!auth.ok) {
+        return respond(auth, 403, reqId);
+      }
+      res = await signOpsUpload(data.offerId, {
+        contentType: data.contentType,
+        size: data.size,
+      });
     }
-    res = await signUpload('request', {
-      contentType: data.contentType,
-      size: data.size,
-    });
-  } else if (data.kind === 'offer') {
-    const authOffer = await authorizeOfferUpload(data.token);
-    if (!authOffer.ok) {
-      return respond(authOffer, STATUS_BY_CODE[authOffer.code], reqId);
-    }
-    const allowed = await hitRateLimit(`sign:${authOffer.data.tokenHash}`, 20, 3600);
-    if (!allowed) {
-      return respond(
-        fail('rate_limited', 'Too many upload requests. Please wait.'),
-        429,
-        reqId,
-      );
-    }
-    res = await signUpload('offer', {
-      offerId: authOffer.data.offerId,
-      contentType: data.contentType,
-      size: data.size,
-    });
-  } else {
-    const auth = await operatorOrForbidden();
-    if (!auth.ok) {
-      return respond(auth, 403, reqId);
-    }
-    res = await signOpsUpload(data.offerId, {
-      contentType: data.contentType,
-      size: data.size,
-    });
-  }
 
-  if (!res.ok) {
-    return respond(res, STATUS_BY_CODE[res.code], reqId);
-  }
+    if (!res.ok) {
+      return respond(res, STATUS_BY_CODE[res.code], reqId);
+    }
 
-  return respond(res, 200, reqId);
+    return respond(res, 200, reqId);
+  } catch (e) {
+    console.error('[uploads/sign]', reqId, e);
+    return respond(
+      fail('internal', 'Something went wrong', undefined, reqId),
+      500,
+      reqId,
+    );
+  }
 }
