@@ -181,7 +181,7 @@ export async function loadSupplierPerformanceData(
   let { data: offerRows, error: offerErr } = await db
     .from('offers')
     .select(
-      'id, request_id, supplier_id, status, requested_at, responded_at, distance_bucket, request:requests(status, category, part_number_norm)',
+      'id, request_id, supplier_id, status, requested_at, responded_at, distance_bucket, request:requests!offers_request_id_fkey(status, category, part_number_norm)',
     )
     .in('supplier_id', supplierIds)
     .order('requested_at', { ascending: false })
@@ -193,7 +193,7 @@ export async function loadSupplierPerformanceData(
       const fallback = await sessionClient
         .from('offers')
         .select(
-          'id, request_id, supplier_id, status, requested_at, responded_at, distance_bucket, request:requests(status, category, part_number_norm)',
+          'id, request_id, supplier_id, status, requested_at, responded_at, distance_bucket, request:requests!offers_request_id_fkey(status, category, part_number_norm)',
         )
         .in('supplier_id', supplierIds)
         .order('requested_at', { ascending: false })

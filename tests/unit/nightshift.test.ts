@@ -59,7 +59,7 @@ function makeSettings(
   overrides: Partial<SupplierEmergencySettings> = {},
 ): SupplierEmergencySettings {
   return {
-    supplierId: '00000000-0000-4000-8000-000000000010',
+    supplierId: '00000000-0000-0000-0000-000000000010',
     enabled: true,
     availableDays: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
     availabilityWindows: [{ start: '20:00', end: '06:00' }],
