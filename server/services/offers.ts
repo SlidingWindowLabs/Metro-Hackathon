@@ -9,12 +9,14 @@ import {
   type Result,
 } from '@/lib/contracts';
 import {
+  buildEmergencySupplierRequestMessage,
   buildSupplierRequestMessage,
   waLink,
 } from '@/lib/whatsapp';
 import { admin } from '@/server/db/admin';
 import { env } from '@/server/env';
 import { fail, mapDbError, ok } from '@/server/errors';
+import { recordNotification } from '@/server/services/notifications';
 import { hashToken, newToken } from '@/server/tokens';
 import { verifyUploaded } from '@/server/uploads';
 
@@ -37,33 +39,55 @@ function formatNeededByIst(iso: string): string {
   }).format(date);
 }
 
-function buildSupplierWaUrl(
-  phone: string,
-  params: {
-    area: string;
-    partLabel: string;
-    quantity: number;
-    neededBy: string;
-    supplierUrl: string;
-  },
-): string {
-  return waLink(phone, buildSupplierRequestMessage(params));
+type OfferRequestRow = {
+  id: string;
+  ref: string;
+  part_text: string;
+  manufacturer: string | null;
+  part_number: string | null;
+  quantity: number;
+  needed_by: string;
+  is_emergency?: boolean;
+  emergency_priority?: string | null;
+  buyer: { area: string } | Array<{ area: string }>;
+};
+
+async function loadRequestForOffer(
+  requestId: string,
+): Promise<Result<OfferRequestRow>> {
+  const primaryReq = await admin
+    .from('requests')
+    .select(
+      'id, ref, part_text, manufacturer, part_number, quantity, needed_by, is_emergency, emergency_priority, buyer:buyers(area)',
+    )
+    .eq('id', requestId)
+    .maybeSingle();
+
+  if (primaryReq.error && primaryReq.error.code === '42703') {
+    const fallbackReq = await admin
+      .from('requests')
+      .select(
+        'id, ref, part_text, manufacturer, part_number, quantity, needed_by, buyer:buyers(area)',
+      )
+      .eq('id', requestId)
+      .maybeSingle();
+    if (fallbackReq.error) return mapDbError(fallbackReq.error);
+    if (!fallbackReq.data) return fail('not_found', 'Request not found');
+    return ok(fallbackReq.data as unknown as OfferRequestRow);
+  }
+
+  if (primaryReq.error) return mapDbError(primaryReq.error);
+  if (!primaryReq.data) return fail('not_found', 'Request not found');
+  return ok(primaryReq.data as unknown as OfferRequestRow);
 }
 
 export async function createOffers(
   requestId: string,
   supplierIds: string[],
 ): Promise<Result<CreatedOfferLink[]>> {
-  const { data: reqRow, error: reqErr } = await admin
-    .from('requests')
-    .select(
-      'id, ref, part_text, manufacturer, part_number, quantity, needed_by, buyer:buyers(area)',
-    )
-    .eq('id', requestId)
-    .maybeSingle();
-
-  if (reqErr) return mapDbError(reqErr);
-  if (!reqRow) return fail('not_found', 'Request not found');
+  const reqRes = await loadRequestForOffer(requestId);
+  if (!reqRes.ok) return reqRes;
+  const reqRow = reqRes.data;
 
   const { data: supplierRows, error: supErr } = await admin
     .from('suppliers')
@@ -102,25 +126,51 @@ export async function createOffers(
   const neededBy = formatNeededByIst(reqRow.needed_by);
   const baseUrl = env.APP_BASE_URL.replace(/\/+$/, '');
 
+  const isEmergency = Boolean(reqRow.is_emergency);
   const links: CreatedOfferLink[] = data.map((row, idx) => {
     const supplier = supplierMap.get(row.out_supplier_id);
     const token = tokens[idx].token;
     const supplierUrl = `${baseUrl}/s/${token}`;
+    const waText = isEmergency
+      ? buildEmergencySupplierRequestMessage({
+          area,
+          partLabel,
+          quantity: reqRow.quantity,
+          neededBy,
+          priority: reqRow.emergency_priority ?? undefined,
+          supplierUrl,
+        })
+      : buildSupplierRequestMessage({
+          area,
+          partLabel,
+          quantity: reqRow.quantity,
+          neededBy,
+          supplierUrl,
+        });
     return {
       offerId: row.out_offer_id,
       supplierId: row.out_supplier_id,
       supplierName: supplier?.name ?? '',
       supplierUrl,
-      waUrl: buildSupplierWaUrl(supplier?.phone ?? '', {
-        area,
-        partLabel,
-        quantity: reqRow.quantity,
-        neededBy,
-        supplierUrl,
-      }),
+      waUrl: waLink(supplier?.phone ?? '', waText),
       expiresAt: row.out_expires_at,
     };
   });
+
+  if (isEmergency) {
+    for (const link of links) {
+      await recordNotification({
+        recipientRole: 'supplier',
+        recipientId: link.supplierId,
+        requestId,
+        offerId: link.offerId,
+        eventType: 'NIGHTSHIFT_OUTREACH_SENT',
+        title: `NightShift emergency enquiry (${reqRow.ref})`,
+        body: `${partLabel} × ${reqRow.quantity} needed near ${area} by ${neededBy}.`,
+        channel: 'whatsapp_link',
+      });
+    }
+  }
 
   return ok(links);
 }
@@ -176,6 +226,33 @@ export async function submitOfferResponse(
 
   if (error) return mapDbError(error);
 
+  if (isHave && input.emergencySurchargeInr && input.emergencySurchargeInr > 0) {
+    try {
+      await admin
+        .from('offers')
+        .update({ emergency_surcharge_inr: input.emergencySurchargeInr } as never)
+        .eq('id', offer.id);
+    } catch {
+      // Graceful fallback on unmigrated schema
+    }
+  }
+
+  if (data !== 'unchanged') {
+    await recordNotification({
+      recipientRole: 'operator',
+      offerId: offer.id,
+      eventType: data === 'declined' ? 'OFFER_DECLINED' : 'OFFER_CONFIRMED',
+      title:
+        data === 'declined'
+          ? 'Supplier declined stock request'
+          : 'Supplier submitted stock quotation',
+      body:
+        data === 'declined'
+          ? 'A supplier declined availability on an active sourcing link.'
+          : `Confirmed ${input.decision === 'have' ? `${input.quantityAvailable} pcs at ₹${input.unitPriceInr}` : ''}.`,
+    });
+  }
+
   if (data === 'unchanged') return ok({ state: 'unchanged' });
   if (data === 'declined') return ok({ state: 'declined' });
   return ok({ state: 'submitted' });
@@ -212,6 +289,17 @@ export async function enterManualOffer(
   });
 
   if (error) return mapDbError(error);
+
+  if (input.emergencySurchargeInr && input.emergencySurchargeInr > 0) {
+    try {
+      await admin
+        .from('offers')
+        .update({ emergency_surcharge_inr: input.emergencySurchargeInr } as never)
+        .eq('id', input.offerId);
+    } catch {
+      // Graceful fallback on unmigrated schema
+    }
+  }
 
   if (input.distanceBucket) {
     const { error: metaErr } = await admin.rpc('update_offer_meta', {

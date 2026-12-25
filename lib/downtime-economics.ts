@@ -25,6 +25,8 @@ export type DowntimeOfferInput = {
   id: string;
   label: string;
   unitPriceInr: number;
+  emergencySurchargeInr?: number;
+  deliveryChargesInr?: number;
   quantityAvailable: number;
   requiredQuantity: number;
   readyBy: string;
@@ -38,6 +40,9 @@ export type EvaluatedDowntimeOffer = {
   id: string;
   label: string;
   partTotalInr: number;
+  emergencySurchargeInr: number;
+  deliveryChargesInr: number;
+  totalProcurementCostInr: number;
   prepMinutes: number;
   travelMinutes: number;
   deliveryUncertaintyMinutes: number;
@@ -118,6 +123,10 @@ export function evaluateOffersWithDowntime(
   const raw = offers.map((o) => {
     const qty = Math.min(Math.max(1, o.quantityAvailable), Math.max(1, o.requiredQuantity));
     const partTotalInr = Math.round(o.unitPriceInr * qty);
+    const emergencySurchargeInr = Math.max(0, Math.round(o.emergencySurchargeInr ?? 0));
+    const deliveryChargesInr = Math.max(0, Math.round(o.deliveryChargesInr ?? 0));
+    const totalProcurementCostInr =
+      partTotalInr + emergencySurchargeInr + deliveryChargesInr;
     const readyMs = Date.parse(o.readyBy);
     const prepMinutes = Number.isFinite(readyMs)
       ? Math.max(0, Math.round((readyMs - nowMs) / 60_000))
@@ -136,12 +145,15 @@ export function evaluateOffersWithDowntime(
       riskProb * ((resourcingPenaltyMinutes / 60) * hourlyRate + partTotalInr * 0.25),
     );
     const effectiveTotalCostInr =
-      partTotalInr + downtimeLossInr + verificationRiskCostInr;
+      totalProcurementCostInr + downtimeLossInr + verificationRiskCostInr;
 
     return {
       id: o.id,
       label: o.label,
       partTotalInr,
+      emergencySurchargeInr,
+      deliveryChargesInr,
+      totalProcurementCostInr,
       prepMinutes,
       travelMinutes,
       deliveryUncertaintyMinutes,

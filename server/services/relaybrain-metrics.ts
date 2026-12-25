@@ -230,3 +230,89 @@ export async function loadSupplierPerformanceData(
 
   return { performanceMap, latestOffersBySupplier };
 }
+
+export type EmergencySupplierPerformance = {
+  emergencyRequestsReceived: number;
+  emergencyResponseRatePct?: number;
+  avgEmergencyResponseMin?: number;
+  emergencyFulfilmentSuccessPct?: number;
+  emergencyCancellationRatePct?: number;
+  availabilityAccuracyPct?: number;
+  insufficientHistory: boolean;
+};
+
+/**
+ * Computes NightShift emergency-specific performance metrics from actual offer & request records.
+ * Never counts a mere enquiry response as a fulfilment, and explicitly flags insufficient history.
+ */
+export function computeEmergencySupplierPerformance(
+  emergencyOffers: OfferMetricRow[],
+): EmergencySupplierPerformance {
+  const total = emergencyOffers.length;
+  if (total === 0) {
+    return {
+      emergencyRequestsReceived: 0,
+      insufficientHistory: true,
+    };
+  }
+
+  const responded = emergencyOffers.filter(
+    (o) =>
+      o.status === 'confirmed' ||
+      o.status === 'accepted' ||
+      o.status === 'not_selected' ||
+      o.status === 'declined',
+  );
+  const responseRatePct = Math.round((responded.length / total) * 100);
+
+  const responseDurations = responded
+    .filter((o) => o.responded_at)
+    .map(
+      (o) =>
+        (Date.parse(o.responded_at!) - Date.parse(o.requested_at)) / 60_000,
+    )
+    .filter((m) => Number.isFinite(m) && m >= 0 && m <= 24 * 60);
+
+  const avgEmergencyResponseMin =
+    responseDurations.length > 0
+      ? Math.round(
+          responseDurations.reduce((a, b) => a + b, 0) /
+            responseDurations.length,
+        )
+      : undefined;
+
+  const accepted = emergencyOffers.filter((o) => o.status === 'accepted');
+  const fulfilled = accepted.filter(
+    (o) =>
+      o.request_status === 'RECEIVED' || o.request_status === 'CLOSED_FITTED',
+  );
+  const cancelledOrMismatch = accepted.filter(
+    (o) =>
+      o.request_status === 'CANCELLED' ||
+      o.request_status === 'CLOSED_MISMATCH',
+  );
+  const resolved = fulfilled.length + cancelledOrMismatch.length;
+
+  const emergencyFulfilmentSuccessPct =
+    resolved > 0 ? Math.round((fulfilled.length / resolved) * 100) : undefined;
+  const emergencyCancellationRatePct =
+    resolved > 0
+      ? Math.round((cancelledOrMismatch.length / resolved) * 100)
+      : undefined;
+
+  // Availability accuracy: ratio of emergency enquiries where supplier responded (not no_reply)
+  const nonNoReply = emergencyOffers.filter((o) => o.status !== 'no_reply');
+  const availabilityAccuracyPct = Math.round(
+    (nonNoReply.length / total) * 100,
+  );
+
+  return {
+    emergencyRequestsReceived: total,
+    emergencyResponseRatePct: responseRatePct,
+    avgEmergencyResponseMin,
+    emergencyFulfilmentSuccessPct,
+    emergencyCancellationRatePct,
+    availabilityAccuracyPct,
+    insufficientHistory: total < 2,
+  };
+}

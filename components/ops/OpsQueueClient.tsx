@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ChevronRight,
   MapPin,
+  Moon,
   Plus,
   Search,
   Sparkles,
@@ -534,6 +535,17 @@ export function OpsQueueClient({
                             </Link>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                               <span className="font-mono">{row.ref}</span>
+                              {row.isEmergency ? (
+                                <Badge className="gap-1 border-indigo-300 bg-indigo-600 text-[10px] text-white">
+                                  <Moon className="h-2.5 w-2.5" aria-hidden="true" />
+                                  <span>
+                                    NIGHTSHIFT
+                                    {row.emergencyPriority
+                                      ? ` · ${row.emergencyPriority.toUpperCase()}`
+                                      : ''}
+                                  </span>
+                                </Badge>
+                              ) : null}
                               {row.isSample ? <SampleBadge /> : null}
                               {row.partNumber ? (
                                 <span className="max-w-[200px] truncate">

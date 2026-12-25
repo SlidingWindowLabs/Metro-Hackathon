@@ -198,6 +198,7 @@ export type Database = {
           condition: Database["public"]["Enums"]["offer_condition"] | null
           delivery_mode: Database["public"]["Enums"]["delivery_mode"] | null
           distance_bucket: string
+          emergency_surcharge_inr: number
           expires_at: string
           id: string
           last_response_key: string | null
@@ -337,6 +338,9 @@ export type Database = {
           id: string
           idempotency_key: string | null
           ip_hash: string | null
+          is_emergency: boolean
+          emergency_priority: string | null
+          estimated_downtime_cost_inr: number | null
           is_sample: boolean
           machine_ref: string | null
           manufacturer: string | null
@@ -371,6 +375,9 @@ export type Database = {
           id?: string
           idempotency_key?: string | null
           ip_hash?: string | null
+          is_emergency?: boolean
+          emergency_priority?: string | null
+          estimated_downtime_cost_inr?: number | null
           is_sample?: boolean
           machine_ref?: string | null
           manufacturer?: string | null
@@ -404,6 +411,9 @@ export type Database = {
           id?: string
           idempotency_key?: string | null
           ip_hash?: string | null
+          is_emergency?: boolean
+          emergency_priority?: string | null
+          estimated_downtime_cost_inr?: number | null
           is_sample?: boolean
           machine_ref?: string | null
           manufacturer?: string | null

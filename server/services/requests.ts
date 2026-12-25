@@ -35,6 +35,12 @@ function toPayload(input: CreateRequestInput) {
     urgency: input.urgency,
     category: input.category,
     baselineMinutes: input.baselineMinutes ?? null,
+    isEmergency: Boolean(input.isEmergency),
+    emergencyPriority: input.isEmergency ? (input.emergencyPriority ?? 'high') : null,
+    estimatedDowntimeCostInr:
+      input.isEmergency && input.estimatedDowntimeCostInr !== undefined
+        ? input.estimatedDowntimeCostInr
+        : null,
   };
 }
 

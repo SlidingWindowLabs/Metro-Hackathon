@@ -19,12 +19,14 @@ import { SampleBadge } from '@/components/common/DemoBanner';
 
 import { OfferStatusChip, StatusChip } from '@/components/common/StatusChip';
 import { OpsShell } from '@/components/common/OpsShell';
+import { NightShiftPanel } from '@/components/ops/NightShiftPanel';
 import { RelayBrainPanel } from '@/components/ops/RelayBrainPanel';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
 import type {
   CreatedOfferLink,
   DeliveryMode,
   DistanceBucket,
+  NightShiftView,
   OpsOfferRow,
   OpsRequestDetail,
   RelayBrainView,
@@ -58,10 +60,12 @@ export function OpsWorkspaceClient({
   email,
   detail,
   initialRelayBrain = null,
+  initialNightShift = null,
 }: {
   email?: string;
   detail: OpsRequestDetail;
   initialRelayBrain?: RelayBrainView | null;
+  initialNightShift?: NightShiftView | null;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -174,6 +178,7 @@ export function OpsWorkspaceClient({
         id: o.id,
         label: o.supplierName,
         unitPriceInr: o.unitPriceInr!,
+        emergencySurchargeInr: o.emergencySurchargeInr ?? 0,
         quantityAvailable: o.quantityAvailable!,
         requiredQuantity: detail.part.quantity,
         readyBy: o.readyBy!,
@@ -182,10 +187,15 @@ export function OpsWorkspaceClient({
         condition: o.condition!,
         exactPartMatch: o.exactPartMatch,
       })),
-      DEFAULT_DOWNTIME_ASSUMPTIONS,
+      {
+        ...DEFAULT_DOWNTIME_ASSUMPTIONS,
+        downtimeCostPerHourInr:
+          detail.part.estimatedDowntimeCostInr ??
+          DEFAULT_DOWNTIME_ASSUMPTIONS.downtimeCostPerHourInr,
+      },
       nowMs,
     );
-  }, [detail.offers, detail.part.quantity, nowMs]);
+  }, [detail.offers, detail.part.estimatedDowntimeCostInr, detail.part.quantity, nowMs]);
 
   const filteredSuppliers = useMemo(() => {
     const q = supSearch.trim().toLowerCase();
@@ -224,6 +234,28 @@ export function OpsWorkspaceClient({
       .slice(0, 5)
       .map((s) => s.id);
     setSelectedSups(eligible);
+  }
+
+  function handleInitiateNightShiftOutreach(supplierIds: string[]) {
+    if (supplierIds.length === 0) return;
+    setErrorMsg(null);
+    startTransition(async () => {
+      const res = await createOffersAction({
+        requestId: detail.id,
+        supplierIds: supplierIds.slice(0, 5),
+      });
+      if (!res.ok) {
+        setErrorMsg(res.message);
+        return;
+      }
+      setCreatedLinks(res.data);
+      setSelectedSups([]);
+      setToast(
+        `NightShift emergency outreach created for ${res.data.length} supplier${res.data.length === 1 ? '' : 's'}.`,
+      );
+      setTimeout(() => setToast(null), 4000);
+      router.refresh();
+    });
   }
 
   function handleCreateLinks() {
@@ -491,6 +523,23 @@ export function OpsWorkspaceClient({
 
           {/* Center Column: Sourcing & Offers */}
           <section className="space-y-4 lg:col-span-6">
+            <NightShiftPanel
+              requestId={detail.id}
+              isEmergency={Boolean(detail.part.isEmergency)}
+              emergencyPriority={detail.part.emergencyPriority}
+              initialView={initialNightShift}
+              selectedSupplierIds={selectedSups}
+              onToggleSupplier={toggleSupplier}
+              onInitiateOutreach={handleInitiateNightShiftOutreach}
+              onContinueNormalSourcing={() => {
+                setToast(
+                  'Showing all registered suppliers in the standard shortlist below.',
+                );
+                setTimeout(() => setToast(null), 3500);
+              }}
+              disabled={isClosed || isPending}
+            />
+
             <RelayBrainPanel
               requestId={detail.id}
               initialView={initialRelayBrain}

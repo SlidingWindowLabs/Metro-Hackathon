@@ -2,10 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
-import { CheckCircle2, Clock, Plus, Search, ShieldCheck, Users } from 'lucide-react';
+import { CheckCircle2, Clock, Moon, Plus, Search, ShieldCheck, Users } from 'lucide-react';
 import { SampleBadge } from '@/components/common/DemoBanner';
 import { OpsShell } from '@/components/common/OpsShell';
 import { SupplierPerformanceCard } from '@/components/ops/SupplierPerformanceCard';
+import { NightShiftSettingsCard } from '@/components/supplier/NightShiftSettingsCard';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,8 +30,13 @@ import {
 import {
   CATEGORIES,
   type OpsSupplierDirectoryRow,
+  type SupplierEmergencySettingsWithStatus,
   type SupplierPerformanceSummary,
 } from '@/lib/contracts';
+import {
+  getSupplierEmergencySettingsAction,
+  updateSupplierEmergencySettingsAction,
+} from '@/server/actions/nightshift';
 import {
   createSupplierAction,
   verifySupplierAction,
@@ -53,6 +59,11 @@ export function OpsSuppliersClient({
   const [perfTarget, setPerfTarget] = useState<OpsSupplierDirectoryRow | null>(
     null,
   );
+  const [nightShiftTarget, setNightShiftTarget] =
+    useState<OpsSupplierDirectoryRow | null>(null);
+  const [nightShiftSettings, setNightShiftSettings] =
+    useState<SupplierEmergencySettingsWithStatus | null>(null);
+  const [nightShiftLoading, setNightShiftLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<'dealer' | 'repair_shop' | 'factory'>(
@@ -93,6 +104,19 @@ export function OpsSuppliersClient({
       const res = await verifySupplierAction(id, verified);
       if (res.ok) router.refresh();
     });
+  }
+
+  async function openNightShiftSettings(s: OpsSupplierDirectoryRow) {
+    setNightShiftTarget(s);
+    setNightShiftSettings(null);
+    setNightShiftLoading(true);
+    const res = await getSupplierEmergencySettingsAction(s.id);
+    setNightShiftLoading(false);
+    if (res.ok) {
+      setNightShiftSettings(res.data);
+    } else {
+      setError(res.message);
+    }
   }
 
   function handleAdd(e: React.FormEvent) {
@@ -322,6 +346,14 @@ export function OpsSuppliersClient({
                           <Button
                             size="sm"
                             variant="ghost"
+                            onClick={() => openNightShiftSettings(s)}
+                          >
+                            <Moon className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                            <span>NightShift</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
                             onClick={() => setPerfTarget(s)}
                           >
                             Stats
@@ -372,6 +404,39 @@ export function OpsSuppliersClient({
                   insufficientHistory: true,
                 }
               }
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(nightShiftTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setNightShiftTarget(null);
+            setNightShiftSettings(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              NightShift 24/7 Settings · {nightShiftTarget?.name}
+            </DialogTitle>
+          </DialogHeader>
+          {nightShiftLoading ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              Loading NightShift schedule…
+            </div>
+          ) : nightShiftSettings ? (
+            <NightShiftSettingsCard
+              initialSettings={nightShiftSettings}
+              supplierName={nightShiftTarget?.name}
+              onSave={updateSupplierEmergencySettingsAction}
+              onSaved={(updated) => {
+                setNightShiftSettings(updated);
+                router.refresh();
+              }}
             />
           ) : null}
         </DialogContent>

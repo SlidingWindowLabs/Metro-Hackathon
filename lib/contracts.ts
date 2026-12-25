@@ -49,6 +49,7 @@ export type OfferStatus =
   | 'withdrawn';
 
 export type Urgency = 'now' | 'today' | 'this_week';
+export type EmergencyPriority = 'critical' | 'high' | 'moderate';
 export type Condition = 'new_sealed' | 'new_open' | 'refurbished';
 export type DeliveryMode = 'pickup' | 'delivery';
 export type DistanceBucket = 'under_5km' | '5_15km' | 'over_15km' | 'unknown';
@@ -187,6 +188,15 @@ export const CreateRequestSchema = z
         return iso;
       }),
     urgency: z.enum(['now', 'today', 'this_week']),
+    isEmergency: z.boolean().optional(),
+    emergencyPriority: z.preprocess(
+      emptyToUndefined,
+      z.enum(['critical', 'high', 'moderate']).optional(),
+    ),
+    estimatedDowntimeCostInr: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().min(0).max(10_000_000).optional(),
+    ),
     baselineMinutes: z.preprocess(
       emptyToUndefined,
       z.coerce.number().int().min(0).max(10080).optional(),
@@ -284,6 +294,10 @@ const offerHaveFields = {
   deliveryMode: z.enum(['pickup', 'delivery']),
   readyByLocal: readyByLocalSchema,
   photoPath: z.string().startsWith('offers/'),
+  emergencySurchargeInr: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().min(0).max(1_000_000).optional(),
+  ),
   notes: z.string().trim().max(300).optional(),
 };
 
@@ -396,6 +410,7 @@ export type BuyerOfferCard = {
   partNumberConfirmed: string;
   quantityAvailable: number;
   unitPriceInr: number;
+  emergencySurchargeInr?: number;
   readyBy: string;
   deliveryMode: DeliveryMode;
   distanceBucket: DistanceBucket;
@@ -420,6 +435,9 @@ export type BuyerRequestView = {
     quantity: number;
     neededBy: string;
     urgency: Urgency;
+    isEmergency?: boolean;
+    emergencyPriority?: EmergencyPriority;
+    estimatedDowntimeCostInr?: number;
     photoUrl?: string;
   };
   offers: BuyerOfferCard[];
@@ -448,6 +466,8 @@ export type SupplierOfferView = {
     partNumber?: string;
     quantity: number;
     neededBy: string;
+    isEmergency?: boolean;
+    emergencyPriority?: EmergencyPriority;
     buyerArea: string;
     photoUrl?: string;
   };
@@ -459,6 +479,7 @@ export type SupplierOfferView = {
     partNumberConfirmed?: string;
     quantityAvailable?: number;
     unitPriceInr?: number;
+    emergencySurchargeInr?: number;
     deliveryMode?: DeliveryMode;
     readyBy?: string;
     photoUrl?: string;
@@ -473,6 +494,8 @@ export type OpsQueueRow = {
   createdAt: string;
   neededBy: string;
   urgency: Urgency;
+  isEmergency?: boolean;
+  emergencyPriority?: EmergencyPriority;
   partText: string;
   partNumber: string | null;
   quantity: number;
@@ -495,6 +518,7 @@ export type OpsOfferRow = {
   partNumberConfirmed?: string;
   quantityAvailable?: number;
   unitPriceInr?: number;
+  emergencySurchargeInr?: number;
   readyBy?: string;
   deliveryMode?: DeliveryMode;
   distanceBucket: DistanceBucket;
@@ -524,6 +548,8 @@ export type OpsSupplierRow = {
   avgResponseMin?: number;
   matchHint?: 'category' | 'brand' | 'both';
   isSample: boolean;
+  nightShiftEnabled?: boolean;
+  nightShiftAvailableNow?: boolean;
 };
 
 export type OpsRequestDetail = {
@@ -683,6 +709,7 @@ export type OpsSupplierDirectoryRow = OpsSupplierRow & {
   offersSent: number;
   offersConfirmed: number;
   createdAt: string;
+  nightShift?: SupplierEmergencySettings;
 };
 
 export type DeliveryStatus = 'assigned' | 'picked_up' | 'delivered';
@@ -974,3 +1001,141 @@ export type ExcludeRecommendationInput = z.infer<
 export type RecommendationFeedbackInput = z.infer<
   typeof RecommendationFeedbackSchema
 >;
+
+/* ---------- NightShift: 24/7 Emergency Sourcing ---------- */
+
+export const NIGHTSHIFT_DAY_CODES = [
+  'mon',
+  'tue',
+  'wed',
+  'thu',
+  'fri',
+  'sat',
+  'sun',
+] as const;
+
+export const AvailabilityWindowSchema = z.object({
+  start: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Use HH:mm 24h format'),
+  end: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Use HH:mm 24h format'),
+});
+
+export const SupplierEmergencySettingsSchema = z.object({
+  supplierId: z.string().uuid(),
+  enabled: z.boolean(),
+  availableDays: z.array(z.enum(NIGHTSHIFT_DAY_CODES)).default(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']),
+  availabilityWindows: z.array(AvailabilityWindowSchema).max(6).default([{ start: '20:00', end: '06:00' }]),
+  weekendAvailable: z.boolean().default(true),
+  holidayAvailable: z.boolean().default(false),
+  emergencyRadiusKm: z.coerce.number().min(1).max(200).default(15),
+  expectedResponseMinutes: z.coerce.number().int().min(1).max(240).default(20),
+  supportedCategories: z.array(z.enum(CATEGORIES)).default([]),
+  emergencyFeeType: z.enum(['none', 'fixed', 'percent', 'both']).default('none'),
+  emergencyFixedFeeInr: z.coerce.number().min(0).max(50_000).default(0),
+  emergencyPercentSurcharge: z.coerce.number().min(0).max(200).default(0),
+  pickupAvailable: z.boolean().default(true),
+  deliveryAvailable: z.boolean().default(false),
+});
+
+export type SupplierEmergencySettings = z.infer<
+  typeof SupplierEmergencySettingsSchema
+>;
+
+export type SupplierEmergencySettingsWithStatus = SupplierEmergencySettings & {
+  isAvailableNow: boolean;
+  availabilityReason: string;
+  activeWindowLabel?: string;
+  updatedAt?: string;
+};
+
+export type NightShiftWeights = {
+  productRelevance: number;
+  distance: number;
+  inventoryEvidence: number;
+  fulfilmentReliability: number;
+  responseSpeed: number;
+  emergencyCommitment: number;
+  emergencySurcharge: number;
+};
+
+export type NightShiftScoreBreakdown = {
+  productRelevance: number;
+  distance: number;
+  inventoryEvidence: number;
+  fulfilmentReliability: number;
+  responseSpeed: number;
+  emergencyCommitment: number;
+  emergencySurcharge: number;
+};
+
+export type NightShiftRecommendationRow = {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  supplierType: 'dealer' | 'repair_shop' | 'factory';
+  supplierArea: string;
+  phoneDigits?: string;
+  verified: boolean;
+  isSample: boolean;
+  stage: SourcingStage;
+  isAvailableNow: boolean;
+  availabilityReason: string;
+  activeWindowLabel?: string;
+  distanceKm?: number;
+  distanceSource: DistanceSource;
+  supportedCategories: string[];
+  categoryMatchStrength: 'strong' | 'moderate' | 'partial' | 'weak';
+  inventoryFreshnessState: InventoryFreshnessState;
+  expectedResponseMinutes: number;
+  emergencyFeeType: 'none' | 'fixed' | 'percent' | 'both';
+  emergencyFixedFeeInr: number;
+  emergencyPercentSurcharge: number;
+  pickupAvailable: boolean;
+  deliveryAvailable: boolean;
+  overallScore: number;
+  scoreBreakdown: NightShiftScoreBreakdown;
+  reasons: string[];
+  weaknesses: string[];
+  excluded: boolean;
+  excludedReason?: string;
+  alreadyContacted: boolean;
+  responseState: RelayBrainResponseState;
+  performance: SupplierPerformanceSummary;
+  emergencyPerformance?: {
+    emergencyRequestsReceived: number;
+    emergencyResponseRatePct?: number;
+    avgEmergencyResponseMin?: number;
+    emergencyFulfilmentSuccessPct?: number;
+    emergencyCancellationRatePct?: number;
+    availabilityAccuracyPct?: number;
+    insufficientHistory: boolean;
+  };
+};
+
+export type NightShiftView = {
+  requestId: string;
+  isEmergency: boolean;
+  emergencyPriority?: EmergencyPriority;
+  session?: RelayBrainSessionSummary;
+  recommendations: NightShiftRecommendationRow[];
+  totalAvailableNowCount: number;
+  contactedCount: number;
+  unansweredCount: number;
+  canExpandStage: boolean;
+  nextStage?: SourcingStage;
+  noSuppliersMessage?: string;
+  persistenceMode: 'database' | 'live_compute';
+  evaluatedAt: string;
+};
+
+export type NotificationItem = {
+  id: string;
+  recipientRole: 'operator' | 'supplier';
+  requestId?: string;
+  offerId?: string;
+  eventType: string;
+  title: string;
+  body: string;
+  channel: 'in_app' | 'whatsapp_link';
+  readAt?: string;
+  createdAt: string;
+};

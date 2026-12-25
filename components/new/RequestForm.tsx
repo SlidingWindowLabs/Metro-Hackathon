@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { AlertTriangle, ArrowLeft, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Loader2, Moon, Zap } from 'lucide-react';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
 import { VoiceProcurementBar } from '@/components/voice/VoiceProcurementBar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -30,6 +30,7 @@ import {
   CreateRequestSchema,
   hasBlockedKeyword,
   type CatalogPartHit,
+  type EmergencyPriority,
   type Urgency,
 } from '@/lib/contracts';
 import { toIstLocalInput } from '@/lib/format';
@@ -97,6 +98,11 @@ export function RequestForm({
   const [quantity, setQuantity] = useState('1');
   const [neededByLocal, setNeededByLocal] = useState(() => getPresetIst('2h'));
   const [urgency, setUrgency] = useState<Urgency>('now');
+  const [isEmergency, setIsEmergency] = useState(false);
+  const [emergencyPriority, setEmergencyPriority] =
+    useState<EmergencyPriority>('critical');
+  const [estimatedDowntimeCostInr, setEstimatedDowntimeCostInr] =
+    useState('');
   const [baselineMinutes, setBaselineMinutes] = useState('');
   const [plantName, setPlantName] = useState('');
   const [contactName, setContactName] = useState('');
@@ -164,6 +170,13 @@ export function RequestForm({
       quantity,
       neededByLocal,
       urgency,
+      isEmergency,
+      ...(isEmergency
+        ? {
+            emergencyPriority,
+            estimatedDowntimeCostInr,
+          }
+        : {}),
       baselineMinutes,
       plantName,
       contactName,
@@ -306,6 +319,99 @@ export function RequestForm({
                 </AlertDescription>
               </Alert>
             ) : null}
+
+            <div className="rounded-xl border border-hairline bg-panel p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Request mode
+                </span>
+                <div className="inline-flex rounded-lg border border-line bg-raised p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsEmergency(false)}
+                    data-testid="mode-normal"
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      !isEmergency
+                        ? 'bg-selected text-brand'
+                        : 'text-muted-foreground hover:text-ink'
+                    }`}
+                  >
+                    Normal request
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEmergency(true);
+                      setUrgency('now');
+                    }}
+                    data-testid="mode-emergency"
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      isEmergency
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-muted-foreground hover:text-ink'
+                    }`}
+                  >
+                    <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Emergency (NightShift 24/7)</span>
+                  </button>
+                </div>
+              </div>
+
+              {isEmergency ? (
+                <div className="grid gap-3 rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label className="flex items-center gap-1.5 text-xs font-semibold text-indigo-950">
+                      <Zap className="h-3.5 w-3.5 text-indigo-700" aria-hidden="true" />
+                      <span>Emergency priority *</span>
+                    </Label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { value: 'critical', label: 'Critical' },
+                          { value: 'high', label: 'High' },
+                          { value: 'moderate', label: 'Moderate' },
+                        ] as const
+                      ).map((p) => (
+                        <button
+                          key={p.value}
+                          type="button"
+                          onClick={() => setEmergencyPriority(p.value)}
+                          data-testid={`emergency-priority-${p.value}`}
+                          className={`min-h-8 rounded-md border px-2 text-xs font-semibold transition-colors ${
+                            emergencyPriority === p.value
+                              ? 'border-indigo-700 bg-indigo-700 text-white'
+                              : 'border-indigo-200 bg-white text-indigo-900 hover:bg-indigo-100'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="estimatedDowntimeCostInr"
+                      className="text-xs font-semibold text-indigo-950"
+                    >
+                      Estimated downtime cost (₹ / hour, optional)
+                    </Label>
+                    <Input
+                      id="estimatedDowntimeCostInr"
+                      name="estimatedDowntimeCostInr"
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={estimatedDowntimeCostInr}
+                      onChange={(e) =>
+                        setEstimatedDowntimeCostInr(e.target.value)
+                      }
+                      placeholder="e.g. 15000"
+                      className="h-8 bg-white font-mono text-xs"
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
 
             <div className="grid gap-5 lg:grid-cols-[1.18fr_0.82fr]">
               {/* Left Column: Part & Deadline */}

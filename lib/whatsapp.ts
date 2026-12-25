@@ -22,6 +22,18 @@ export function buildSupplierRequestMessage(params: {
   return `Urgent part needed near ${params.area}: ${params.partLabel}, quantity ${params.quantity}, needed by ${params.neededBy}. Please reply on this link with stock, price and a photo of the item: ${params.supplierUrl}`;
 }
 
+export function buildEmergencySupplierRequestMessage(params: {
+  area: string;
+  partLabel: string;
+  quantity: number;
+  neededBy: string;
+  priority?: string;
+  supplierUrl: string;
+}): string {
+  const prio = params.priority ? ` (${params.priority.toUpperCase()})` : '';
+  return `[NIGHTSHIFT EMERGENCY${prio}] Urgent breakdown part near ${params.area}: ${params.partLabel}, qty ${params.quantity}, deadline ${params.neededBy}. Confirm live stock, unit price, any emergency surcharge, and ready-by time here: ${params.supplierUrl}`;
+}
+
 export function buildOfferReadyMessage(params: {
   partLabel: string;
   priceInr: number;

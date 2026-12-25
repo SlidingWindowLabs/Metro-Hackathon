@@ -276,6 +276,22 @@ export function DowntimeComparisonPanel({
                         <span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand" />
                         Part: <strong className="font-mono text-ink">{formatInr(offer.partTotalInr)}</strong>
                       </span>
+                      {offer.emergencySurchargeInr > 0 ? (
+                        <span>
+                          Emergency fee:{' '}
+                          <strong className="font-mono text-indigo-700">
+                            +{formatInr(offer.emergencySurchargeInr)}
+                          </strong>
+                        </span>
+                      ) : null}
+                      {offer.deliveryChargesInr > 0 ? (
+                        <span>
+                          Delivery:{' '}
+                          <strong className="font-mono text-ink">
+                            +{formatInr(offer.deliveryChargesInr)}
+                          </strong>
+                        </span>
+                      ) : null}
                       <span>
                         <span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />
                         Downtime ({formatDurationShort(offer.totalRestoreMinutes)}):{' '}
@@ -300,6 +316,12 @@ export function DowntimeComparisonPanel({
               );
             })}
         </div>
+
+        <p className="text-[11px] text-muted-foreground">
+          Note: All downtime and economic figures are estimates; actual
+          production recovery time may differ. The operator or buyer makes the
+          final selection.
+        </p>
       </CardContent>
     </Card>
   );

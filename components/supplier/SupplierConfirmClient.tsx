@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
-import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
+import { useEffect, useState, useTransition } from 'react';
+import { CheckCircle2, Clock, Loader2, Moon, XCircle } from 'lucide-react';
 import { PhotoPicker } from '@/components/photo/PhotoPicker';
 import { VoiceProcurementBar } from '@/components/voice/VoiceProcurementBar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -57,6 +57,11 @@ export function SupplierConfirmClient({
   const [unitPriceInr, setUnitPriceInr] = useState(
     initialView.myResponse?.unitPriceInr !== undefined
       ? String(initialView.myResponse.unitPriceInr)
+      : '',
+  );
+  const [emergencySurchargeInr, setEmergencySurchargeInr] = useState(
+    initialView.myResponse?.emergencySurchargeInr !== undefined
+      ? String(initialView.myResponse.emergencySurchargeInr)
       : '',
   );
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(
@@ -137,6 +142,9 @@ export function SupplierConfirmClient({
       partNumberConfirmed,
       quantityAvailable,
       unitPriceInr,
+      ...(emergencySurchargeInr.trim()
+        ? { emergencySurchargeInr }
+        : {}),
       deliveryMode,
       readyByLocal,
       photoPath: photoState.path ?? '',
@@ -180,8 +188,23 @@ export function SupplierConfirmClient({
           </div>
 
           <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
-            Urgent part request
+            {initialView.part.isEmergency
+              ? 'NightShift Emergency part request'
+              : 'Urgent part request'}
           </h1>
+          {initialView.part.isEmergency ? (
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-950">
+              <Moon className="h-4 w-4 text-indigo-700 shrink-0" />
+              <span>
+                NIGHTSHIFT EMERGENCY
+                {initialView.part.emergencyPriority
+                  ? ` (${initialView.part.emergencyPriority.toUpperCase()})`
+                  : ''}
+                {' '}— Confirm actual live stock, unit price, and any emergency
+                surcharge.
+              </span>
+            </div>
+          ) : null}
 
           <p className="mt-2 text-base font-semibold break-words text-ink">
             {initialView.part.quantity} ×{' '}
@@ -437,6 +460,21 @@ export function SupplierConfirmClient({
                     </p>
                   ) : null}
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="emergencySurchargeInr">
+                  Emergency surcharge (Rs, optional)
+                </Label>
+                <Input
+                  id="emergencySurchargeInr"
+                  type="text"
+                  inputMode="decimal"
+                  value={emergencySurchargeInr}
+                  onChange={(e) => setEmergencySurchargeInr(e.target.value)}
+                  placeholder="e.g. 500"
+                  data-testid="supplier-emergency-surcharge"
+                />
               </div>
 
               <div className="space-y-1.5">

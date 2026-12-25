@@ -37,11 +37,13 @@ export async function getSupplierOfferView(
   const tokenHash = hashToken(token);
   const baseCols =
     'id, status, condition, part_number_confirmed, quantity_available, unit_price_inr, delivery_mode, ready_by, photo_path, notes, expires_at, request:requests!inner(id, ref, part_text, manufacturer, part_number, quantity, needed_by, urgency, photo_path, status, is_sample, buyer:buyers!inner(area))';
+  const nightShiftCols =
+    'id, status, condition, part_number_confirmed, quantity_available, unit_price_inr, emergency_surcharge_inr, delivery_mode, ready_by, photo_path, notes, expires_at, request:requests!inner(id, ref, part_text, manufacturer, part_number, quantity, needed_by, urgency, is_emergency, emergency_priority, photo_path, status, is_sample, buyer:buyers!inner(area))';
 
   let hasViewedAtCol = true;
   let { data: offerRow, error } = await admin
     .from('offers')
-    .select(`viewed_at, ${baseCols}`)
+    .select(`viewed_at, ${nightShiftCols}`)
     .eq('token_hash', tokenHash)
     .is('token_revoked_at', null)
     .maybeSingle();
@@ -55,7 +57,7 @@ export async function getSupplierOfferView(
       .is('token_revoked_at', null)
       .maybeSingle();
     offerRow = fallback.data
-      ? ({ ...fallback.data, viewed_at: null } as typeof offerRow)
+      ? ({ ...fallback.data, viewed_at: null } as unknown as typeof offerRow)
       : null;
     error = fallback.error;
   }
@@ -132,6 +134,13 @@ export async function getSupplierOfferView(
       ...(reqRow.part_number ? { partNumber: reqRow.part_number } : {}),
       quantity: reqRow.quantity,
       neededBy: reqRow.needed_by,
+      isEmergency: Boolean((reqRow as { is_emergency?: boolean }).is_emergency),
+      ...((reqRow as { emergency_priority?: string | null }).emergency_priority
+        ? {
+            emergencyPriority: (reqRow as { emergency_priority: 'critical' | 'high' | 'moderate' })
+              .emergency_priority,
+          }
+        : {}),
       buyerArea: buyer.area,
       ...(partPhotoUrl ? { photoUrl: partPhotoUrl } : {}),
     },
@@ -150,6 +159,21 @@ export async function getSupplierOfferView(
               : {}),
             ...(offerRow.unit_price_inr !== null
               ? { unitPriceInr: Number(offerRow.unit_price_inr) }
+              : {}),
+            ...((offerRow as { emergency_surcharge_inr?: number | null })
+              .emergency_surcharge_inr !== null &&
+            (offerRow as { emergency_surcharge_inr?: number | null })
+              .emergency_surcharge_inr !== undefined &&
+            Number(
+              (offerRow as { emergency_surcharge_inr?: number })
+                .emergency_surcharge_inr,
+            ) > 0
+              ? {
+                  emergencySurchargeInr: Number(
+                    (offerRow as { emergency_surcharge_inr: number })
+                      .emergency_surcharge_inr,
+                  ),
+                }
               : {}),
             ...(offerRow.delivery_mode
               ? { deliveryMode: offerRow.delivery_mode }

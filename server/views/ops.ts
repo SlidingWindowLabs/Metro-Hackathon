@@ -51,7 +51,7 @@ export async function getOpsQueue(
   let query = supabase
     .from('requests')
     .select(
-      'id, ref, created_at, needed_by, urgency, part_text, part_number, quantity, status, is_sample, buyer:buyers(area), offers:offers!offers_request_id_fkey(status)',
+      'id, ref, created_at, needed_by, urgency, is_emergency, emergency_priority, part_text, part_number, quantity, status, is_sample, buyer:buyers(area), offers:offers!offers_request_id_fkey(status)',
     );
 
   if (filters.statusGroup === 'closed') {
@@ -90,6 +90,13 @@ export async function getOpsQueue(
       createdAt: row.created_at,
       neededBy: row.needed_by,
       urgency: row.urgency,
+      isEmergency: Boolean((row as { is_emergency?: boolean }).is_emergency),
+      ...((row as { emergency_priority?: string | null }).emergency_priority
+        ? {
+            emergencyPriority: (row as { emergency_priority: 'critical' | 'high' | 'moderate' })
+              .emergency_priority,
+          }
+        : {}),
       partText: row.part_text,
       partNumber: row.part_number,
       quantity: row.quantity,
@@ -321,6 +328,24 @@ export async function getOpsRequestDetail(
       quantity: reqRow.quantity,
       neededBy: reqRow.needed_by,
       urgency: reqRow.urgency,
+      isEmergency: Boolean((reqRow as { is_emergency?: boolean }).is_emergency),
+      ...((reqRow as { emergency_priority?: string | null }).emergency_priority
+        ? {
+            emergencyPriority: (reqRow as { emergency_priority: 'critical' | 'high' | 'moderate' })
+              .emergency_priority,
+          }
+        : {}),
+      ...((reqRow as { estimated_downtime_cost_inr?: number | null })
+        .estimated_downtime_cost_inr !== null &&
+      (reqRow as { estimated_downtime_cost_inr?: number | null })
+        .estimated_downtime_cost_inr !== undefined
+        ? {
+            estimatedDowntimeCostInr: Number(
+              (reqRow as { estimated_downtime_cost_inr: number })
+                .estimated_downtime_cost_inr,
+            ),
+          }
+        : {}),
       ...(partPhotoUrl ? { photoUrl: partPhotoUrl } : {}),
     },
     buyer: {
