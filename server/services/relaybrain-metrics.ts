@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupplierPerformanceSummary } from '@/lib/contracts';
 import { RELAYBRAIN_THRESHOLDS } from '@/lib/relaybrain-config';
+import { createClient } from '@/lib/supabase/server';
 import { admin } from '@/server/db/admin';
 
 export type OfferMetricRow = {
@@ -176,7 +177,8 @@ export async function loadSupplierPerformanceData(
     return { performanceMap, latestOffersBySupplier };
   }
 
-  const { data: offerRows } = await admin
+  let db: typeof admin = admin;
+  let { data: offerRows, error: offerErr } = await db
     .from('offers')
     .select(
       'id, request_id, supplier_id, status, requested_at, responded_at, distance_bucket, request:requests(status, category, part_number_norm)',
@@ -184,6 +186,27 @@ export async function loadSupplierPerformanceData(
     .in('supplier_id', supplierIds)
     .order('requested_at', { ascending: false })
     .limit(2000);
+
+  if (offerErr) {
+    try {
+      const sessionClient = await createClient();
+      const fallback = await sessionClient
+        .from('offers')
+        .select(
+          'id, request_id, supplier_id, status, requested_at, responded_at, distance_bucket, request:requests(status, category, part_number_norm)',
+        )
+        .in('supplier_id', supplierIds)
+        .order('requested_at', { ascending: false })
+        .limit(2000);
+      if (!fallback.error && fallback.data) {
+        db = sessionClient as unknown as typeof admin;
+        offerRows = fallback.data;
+        offerErr = null;
+      }
+    } catch {
+      // Ignore fallback error
+    }
+  }
 
   const mappedOffers: OfferMetricRow[] = (offerRows ?? []).map((row) => {
     const req = Array.isArray(row.request) ? row.request[0] : row.request;
@@ -204,7 +227,7 @@ export async function loadSupplierPerformanceData(
   const offerIds = mappedOffers.map((o) => o.id);
   let events: EventMetricRow[] = [];
   if (offerIds.length > 0) {
-    const { data: eventRows } = await admin
+    const { data: eventRows } = await db
       .from('events')
       .select('offer_id, request_id, type, payload, at')
       .in('offer_id', offerIds)

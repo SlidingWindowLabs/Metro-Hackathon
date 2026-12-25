@@ -48,39 +48,66 @@ export async function getOpsQueue(
 ): Promise<OpsQueueRow[]> {
   const { supabase } = await requireOperator();
 
-  let query = supabase
-    .from('requests')
-    .select(
-      'id, ref, created_at, needed_by, urgency, is_emergency, emergency_priority, part_text, part_number, quantity, status, is_sample, buyer:buyers(area), offers:offers!offers_request_id_fkey(status)',
-    );
+  const runQueueQuery = (selectCols: string) => {
+    let query = supabase.from('requests').select(selectCols);
 
-  if (filters.statusGroup === 'closed') {
-    query = query.in('status', [...CLOSED_STATUSES]);
-  } else if (
-    filters.statusGroup === 'open' ||
-    filters.statusGroup === 'needs_action'
-  ) {
-    query = query.in('status', [...OPEN_STATUSES]);
+    if (filters.statusGroup === 'closed') {
+      query = query.in('status', [...CLOSED_STATUSES]);
+    } else if (
+      filters.statusGroup === 'open' ||
+      filters.statusGroup === 'needs_action'
+    ) {
+      query = query.in('status', [...OPEN_STATUSES]);
+    }
+
+    if (filters.urgency && filters.urgency !== 'all') {
+      query = query.eq('urgency', filters.urgency);
+    }
+
+    if (filters.includeSample === false) {
+      query = query.eq('is_sample', false);
+    }
+
+    return query
+      .order('urgency', { ascending: true })
+      .order('needed_by', { ascending: true })
+      .limit(200);
+  };
+
+  const fullCols =
+    'id, ref, created_at, needed_by, urgency, is_emergency, emergency_priority, part_text, part_number, quantity, status, is_sample, buyer:buyers(area), offers:offers!offers_request_id_fkey(status)';
+  const baseCols =
+    'id, ref, created_at, needed_by, urgency, part_text, part_number, quantity, status, is_sample, buyer:buyers(area), offers:offers!offers_request_id_fkey(status)';
+
+  let { data, error } = await runQueueQuery(fullCols);
+  if (error && error.code === '42703') {
+    const fallback = await runQueueQuery(baseCols);
+    data = fallback.data;
+    error = fallback.error;
   }
-
-  if (filters.urgency && filters.urgency !== 'all') {
-    query = query.eq('urgency', filters.urgency);
-  }
-
-  if (filters.includeSample === false) {
-    query = query.eq('is_sample', false);
-  }
-
-  const { data, error } = await query
-    .order('urgency', { ascending: true })
-    .order('needed_by', { ascending: true })
-    .limit(200);
 
   if (error) {
     throw error;
   }
 
-  let rows: OpsQueueRow[] = (data ?? []).map((row) => {
+  type QueueQueryRow = {
+    id: string;
+    ref: string;
+    created_at: string;
+    needed_by: string;
+    urgency: OpsQueueRow['urgency'];
+    is_emergency?: boolean;
+    emergency_priority?: 'critical' | 'high' | 'moderate' | null;
+    part_text: string;
+    part_number: string | null;
+    quantity: number;
+    status: string;
+    is_sample: boolean;
+    buyer: { area: string } | Array<{ area: string }> | null;
+    offers: Array<{ status: string }> | null;
+  };
+
+  let rows: OpsQueueRow[] = ((data ?? []) as unknown as QueueQueryRow[]).map((row) => {
     const buyer = Array.isArray(row.buyer) ? row.buyer[0] : row.buyer;
     const offers = Array.isArray(row.offers) ? row.offers : [];
 
@@ -90,12 +117,9 @@ export async function getOpsQueue(
       createdAt: row.created_at,
       neededBy: row.needed_by,
       urgency: row.urgency,
-      isEmergency: Boolean((row as { is_emergency?: boolean }).is_emergency),
-      ...((row as { emergency_priority?: string | null }).emergency_priority
-        ? {
-            emergencyPriority: (row as { emergency_priority: 'critical' | 'high' | 'moderate' })
-              .emergency_priority,
-          }
+      isEmergency: Boolean(row.is_emergency),
+      ...(row.emergency_priority
+        ? { emergencyPriority: row.emergency_priority }
         : {}),
       partText: row.part_text,
       partNumber: row.part_number,

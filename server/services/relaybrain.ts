@@ -20,6 +20,7 @@ import type { Json } from '@/lib/database.types';
 import { DEFAULT_RELAYBRAIN_CONFIG } from '@/lib/relaybrain-config';
 import { normalizePartNumber } from '@/lib/part-number';
 import { toIndianWaDigits } from '@/lib/whatsapp';
+import { createClient } from '@/lib/supabase/server';
 import { admin } from '@/server/db/admin';
 import { fail, mapDbError, ok } from '@/server/errors';
 import {
@@ -54,8 +55,23 @@ function isMissingSchemaError(err: { code?: string; message?: string } | null | 
   const msg = (err.message ?? '').toLowerCase();
   return (
     msg.includes('does not exist') ||
-    msg.includes('schema cache')
+    msg.includes('schema cache') ||
+    msg.includes('unregistered api key')
   );
+}
+
+async function resolveReadClient(): Promise<typeof admin> {
+  try {
+    const probe = await admin.from('suppliers').select('id').limit(1);
+    if (!probe.error) return admin;
+    if ((probe.error.message ?? '').toLowerCase().includes('api key')) {
+      const sessionClient = await createClient();
+      return sessionClient as unknown as typeof admin;
+    }
+  } catch {
+    // Fall through to admin
+  }
+  return admin;
 }
 
 function emptyPerformance(supplierId: string): SupplierPerformanceSummary {
@@ -106,13 +122,16 @@ function computeEscalationMetrics(
   };
 }
 
-async function fetchRequestForScoring(requestId: string): Promise<
+async function fetchRequestForScoring(
+  requestId: string,
+  db: typeof admin = admin,
+): Promise<
   Result<{
     scoringReq: ScoringRequestInput;
     machineRef: string | null;
   }>
 > {
-  const primary = await admin
+  const primary = await db
     .from('requests')
     .select(
       'id, category, manufacturer, part_number, part_text, urgency, needed_by, machine_ref, buyer:buyers(area, lat, lng)',
@@ -121,7 +140,7 @@ async function fetchRequestForScoring(requestId: string): Promise<
     .maybeSingle();
 
   if (primary.error && isMissingSchemaError(primary.error)) {
-    const fallback = await admin
+    const fallback = await db
       .from('requests')
       .select(
         'id, category, manufacturer, part_number, part_text, urgency, needed_by, machine_ref, buyer:buyers(area)',
@@ -178,8 +197,10 @@ async function fetchRequestForScoring(requestId: string): Promise<
 
 type FullSupplierRow = ScoringSupplierInput & { phone?: string | null };
 
-async function fetchSuppliersForScoring(): Promise<Result<FullSupplierRow[]>> {
-  const primary = await admin
+async function fetchSuppliersForScoring(
+  db: typeof admin = admin,
+): Promise<Result<FullSupplierRow[]>> {
+  const primary = await db
     .from('suppliers')
     .select(
       'id, name, type, area, phone, categories, brands, verified_at, status, lat, lng, is_sample',
@@ -187,7 +208,7 @@ async function fetchSuppliersForScoring(): Promise<Result<FullSupplierRow[]>> {
     .order('name', { ascending: true });
 
   if (primary.error && isMissingSchemaError(primary.error)) {
-    const fallback = await admin
+    const fallback = await db
       .from('suppliers')
       .select(
         'id, name, type, area, phone, categories, brands, verified_at, is_sample',
@@ -232,8 +253,11 @@ async function fetchSuppliersForScoring(): Promise<Result<FullSupplierRow[]>> {
   );
 }
 
-async function fetchCurrentOffers(requestId: string): Promise<RawOfferSummary[]> {
-  const primary = await admin
+async function fetchCurrentOffers(
+  requestId: string,
+  db: typeof admin = admin,
+): Promise<RawOfferSummary[]> {
+  const primary = await db
     .from('offers')
     .select(
       'supplier_id, status, distance_bucket, viewed_at, requested_at, responded_at',
@@ -241,7 +265,7 @@ async function fetchCurrentOffers(requestId: string): Promise<RawOfferSummary[]>
     .eq('request_id', requestId);
 
   if (primary.error && isMissingSchemaError(primary.error)) {
-    const fallback = await admin
+    const fallback = await db
       .from('offers')
       .select('supplier_id, status, distance_bucket, requested_at, responded_at')
       .eq('request_id', requestId);
@@ -337,13 +361,14 @@ async function runStageScoring(params: {
   config: RelayBrainConfig;
   excludeAlreadyContacted: boolean;
 }): Promise<Result<RelayBrainView>> {
-  const reqRes = await fetchRequestForScoring(params.requestId);
+  const db = await resolveReadClient();
+  const reqRes = await fetchRequestForScoring(params.requestId, db);
   if (!reqRes.ok) return reqRes;
   const { scoringReq, machineRef } = reqRes.data;
 
   const [supRes, currentOffers] = await Promise.all([
-    fetchSuppliersForScoring(),
-    fetchCurrentOffers(params.requestId),
+    fetchSuppliersForScoring(db),
+    fetchCurrentOffers(params.requestId, db),
   ]);
   if (!supRes.ok) return supRes;
   const safeSuppliers = supRes.data;
@@ -663,22 +688,23 @@ function deriveMatchStrength(
 export async function getRelayBrainView(
   requestId: string,
 ): Promise<Result<RelayBrainView>> {
+  const db = await resolveReadClient();
   const [
     { data: reqRow },
     { data: sessionRow, error: sessionErr },
     safeOffers,
   ] = await Promise.all([
-    admin
+    db
       .from('requests')
       .select('id, part_number, manufacturer, part_text, category, machine_ref')
       .eq('id', requestId)
       .maybeSingle(),
-    admin
+    db
       .from('sourcing_sessions')
       .select('id, request_id, current_stage, current_radius_km, status, config, updated_at')
       .eq('request_id', requestId)
       .maybeSingle(),
-    fetchCurrentOffers(requestId),
+    fetchCurrentOffers(requestId, db),
   ]);
 
   if (!reqRow) return fail('not_found', 'Request not found');
@@ -890,8 +916,9 @@ export type RelayBrainHubSummary = {
 export async function getRelayBrainHubSummary(
   selectedRequestId?: string,
 ): Promise<RelayBrainHubSummary> {
+  const db = await resolveReadClient();
   const [reqRes, supRes, sessProbe] = await Promise.all([
-    admin
+    db
       .from('requests')
       .select(
         'id, ref, created_at, needed_by, urgency, part_text, part_number, manufacturer, category, quantity, status, is_sample, buyer:buyers(area), offers:offers!offers_request_id_fkey(status)',
@@ -900,8 +927,8 @@ export async function getRelayBrainHubSummary(
       .order('urgency', { ascending: true })
       .order('needed_by', { ascending: true })
       .limit(50),
-    fetchSuppliersForScoring(),
-    admin.from('sourcing_sessions').select('id').limit(1),
+    fetchSuppliersForScoring(db),
+    db.from('sourcing_sessions').select('id').limit(1),
   ]);
 
   const persistenceMode: 'database' | 'live_compute' =
